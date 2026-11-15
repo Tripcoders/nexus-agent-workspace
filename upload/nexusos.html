@@ -1,0 +1,2302 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NexusOS — Personal Autonomous Agent Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* =========================================================================
+   NEXUSOS — CURSOR × CHATGPT HYBRID DESIGN SYSTEM
+   Exact tokens from PRD §2.1 / §2.2 + Magic UI animated components
+   ========================================================================= */
+:root{
+  /* --- Surface tokens (PRD §2.1) --- */
+  --canvas:#171717;            /* Main chat & canvas background */
+  --sidebar:#111111;           /* Left navigation, session history, roster */
+  --elevated:#1E1E1E;          /* Composer surface, panels, modals */
+  --border:#2E2E2E;            /* 1px hairline borders */
+  --hover:#2A2A2A;             /* Interactive hover / active pill */
+  --rail:#0D0D0D;              /* Activity rail deepest */
+
+  /* --- Text hierarchy --- */
+  --text:#ECECEC;              /* Primary off-white */
+  --text-muted:#9B9B9B;        /* Secondary / muted */
+  --text-code:#D4D4D4;         /* Code / telemetry */
+  --text-dim:#6B6B6B;          /* Tertiary / disabled */
+
+  /* --- Semantic accents --- */
+  --blue:#3B82F6;              /* Cursor electric blue — Agent 01 Lead/Orchestrator */
+  --emerald:#10A37F;           /* ChatGPT emerald — Agent 02 Browser/Web Ops */
+  --amber:#F59E0B;             /* Agent 03 OS/System Exec */
+  --violet:#A855F7;            /* Agent 04 Research/Verifier */
+  --red:#EF4444;               /* Emergency / error */
+  --cyan:#06B6D4;              /* Telemetry accent */
+
+  /* --- Agent role mapping --- */
+  --a1:#3B82F6;
+  --a2:#10A37F;
+  --a3:#F59E0B;
+  --a4:#A855F7;
+
+  /* --- Typography --- */
+  --font-ui:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono','Fira Code',ui-monospace,monospace;
+
+  /* --- Geometry --- */
+  --rail-w:48px;
+  --side-w:260px;
+  --inspector-w:460px;
+  --radius:10px;
+  --radius-sm:6px;
+  --radius-lg:14px;
+  --ease:cubic-bezier(.4,0,.2,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --shadow-1:0 1px 2px rgba(0,0,0,.4);
+  --shadow-2:0 4px 12px rgba(0,0,0,.45);
+  --shadow-3:0 12px 40px rgba(0,0,0,.6);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:var(--font-ui);
+  font-size:14px;
+  line-height:1.6;
+  color:var(--text);
+  background:var(--canvas);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  user-select:none;
+}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#333;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#444}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+input,textarea{font-family:inherit;color:inherit;background:none;border:none;outline:none}
+.mono{font-family:var(--font-mono);font-feature-settings:"liga" 1,"calt" 1}
+
+/* =========================================================================
+   APP SHELL — 4-ZONE WORKSPACE (PRD §2.3)
+   ========================================================================= */
+.app{
+  display:grid;
+  grid-template-columns:var(--rail-w) var(--side-w) 1fr var(--inspector-w);
+  height:100vh;
+  width:100vw;
+  transition:grid-template-columns .28s var(--ease);
+}
+.app.sidebar-collapsed{grid-template-columns:var(--rail-w) 0 1fr var(--inspector-w)}
+.app.inspector-collapsed{grid-template-columns:var(--rail-w) var(--side-w) 1fr 0}
+.app.sidebar-collapsed .sidebar{transform:translateX(-100%);opacity:0;pointer-events:none}
+.app.inspector-collapsed .inspector{transform:translateX(100%);opacity:0;pointer-events:none}
+
+/* --- Zone 1: Activity Rail (48px) --- */
+.rail{
+  background:var(--rail);
+  border-right:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:10px 0;
+  gap:6px;
+  z-index:30;
+  position:relative;
+}
+.rail-logo{
+  width:30px;height:30px;
+  border-radius:8px;
+  background:linear-gradient(135deg,var(--blue),var(--violet));
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:10px;
+  box-shadow:0 0 14px rgba(59,130,246,.5);
+  position:relative;
+  overflow:hidden;
+}
+.rail-logo::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.25) 50%,transparent 70%);
+  background-size:200% 100%;
+  animation:shimmer-slide 3s linear infinite;
+}
+.rail-logo svg{width:18px;height:18px;color:#fff;position:relative;z-index:1}
+.rail-btn{
+  width:34px;height:34px;
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-dim);
+  transition:all .18s var(--ease);
+  position:relative;
+}
+.rail-btn svg{width:19px;height:19px}
+.rail-btn:hover{background:var(--hover);color:var(--text)}
+.rail-btn.active{color:var(--blue)}
+.rail-btn.active::before{
+  content:"";position:absolute;left:-10px;top:50%;transform:translateY(-50%);
+  width:3px;height:20px;border-radius:0 3px 3px 0;background:var(--blue);
+  box-shadow:0 0 8px var(--blue);
+}
+.rail-btn .tip{
+  position:absolute;left:46px;top:50%;transform:translateY(-50%) translateX(-6px);
+  background:#000;color:var(--text);
+  padding:5px 10px;border-radius:6px;
+  font-size:12px;white-space:nowrap;
+  opacity:0;pointer-events:none;
+  transition:all .16s var(--ease);
+  border:1px solid var(--border);
+  z-index:100;
+}
+.rail-btn:hover .tip{opacity:1;transform:translateY(-50%) translateX(0)}
+.rail-spacer{flex:1}
+.rail-btn.bottom{color:var(--text-dim)}
+
+/* --- Zone 2: Sidebar (260px) --- */
+.sidebar{
+  background:var(--sidebar);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  transition:transform .28s var(--ease),opacity .28s var(--ease);
+  z-index:20;
+}
+.sidebar-top{padding:14px 14px 10px}
+.new-session-btn{
+  width:100%;
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;
+  border-radius:var(--radius);
+  background:linear-gradient(135deg,rgba(59,130,246,.18),rgba(168,85,247,.12));
+  border:1px solid rgba(59,130,246,.35);
+  color:var(--text);
+  font-weight:500;font-size:13px;
+  transition:all .18s var(--ease);
+  position:relative;overflow:hidden;
+}
+.new-session-btn:hover{
+  background:linear-gradient(135deg,rgba(59,130,246,.28),rgba(168,85,247,.2));
+  border-color:rgba(59,130,246,.6);
+  box-shadow:0 0 18px rgba(59,130,246,.25);
+}
+.new-session-btn svg{width:16px;height:16px;color:var(--blue)}
+.new-session-btn .kbd{
+  margin-left:auto;
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--text-muted);
+  background:rgba(255,255,255,.06);
+  padding:2px 6px;border-radius:4px;
+}
+
+.sidebar-section{padding:6px 14px}
+.sidebar-label{
+  font-size:10px;font-weight:600;
+  text-transform:uppercase;letter-spacing:.08em;
+  color:var(--text-dim);
+  padding:8px 0 6px;
+  display:flex;align-items:center;gap:6px;
+}
+.sidebar-label .count{
+  margin-left:auto;
+  background:var(--hover);
+  color:var(--text-muted);
+  font-size:9px;padding:1px 6px;border-radius:8px;
+}
+
+/* Squad roster cards */
+.roster{display:flex;flex-direction:column;gap:4px}
+.roster-card{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 10px;border-radius:var(--radius-sm);
+  cursor:pointer;
+  transition:background .15s var(--ease);
+  position:relative;
+}
+.roster-card:hover{background:var(--hover)}
+.roster-card.selected{background:var(--hover)}
+.roster-card.selected::before{
+  content:"";position:absolute;left:0;top:6px;bottom:6px;width:2px;border-radius:2px;
+  background:var(--agent-color,var(--blue));
+}
+.avatar-wrap{
+  position:relative;flex-shrink:0;
+  width:32px;height:32px;
+}
+.avatar-wrap svg{width:100%;height:100%;border-radius:50%;display:block}
+.status-dot{
+  position:absolute;right:-1px;bottom:-1px;
+  width:9px;height:9px;border-radius:50%;
+  background:var(--text-dim);
+  border:2px solid var(--sidebar);
+}
+.status-dot.idle{background:var(--amber)}
+.status-dot.active{background:var(--emerald);box-shadow:0 0 6px var(--emerald)}
+.status-dot.thinking{background:var(--blue);animation:pulse-dot 1.2s ease infinite}
+.roster-meta{flex:1;min-width:0}
+.roster-name{font-size:12.5px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roster-role{font-size:10.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roster-progress{
+  margin-top:4px;height:3px;border-radius:2px;
+  background:rgba(255,255,255,.07);overflow:hidden;
+}
+.roster-progress > span{
+  display:block;height:100%;border-radius:2px;
+  background:var(--agent-color,var(--blue));
+  width:0;transition:width .4s var(--ease);
+}
+.roster-edit{
+  width:22px;height:22px;border-radius:5px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-dim);opacity:0;transition:all .15s;
+}
+.roster-card:hover .roster-edit{opacity:1}
+.roster-edit:hover{background:rgba(255,255,255,.08);color:var(--text)}
+.roster-edit svg{width:13px;height:13px}
+
+.add-agent{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px;border-radius:var(--radius-sm);
+  border:1px dashed var(--border);
+  color:var(--text-dim);font-size:11.5px;
+  transition:all .15s;cursor:pointer;
+}
+.add-agent:hover{border-color:var(--blue);color:var(--blue)}
+.add-agent svg{width:13px;height:13px}
+
+/* Session history */
+.history{flex:1;overflow-y:auto;padding-bottom:10px}
+.history-group{padding:0 14px}
+.history-item{
+  display:flex;align-items:flex-start;gap:8px;
+  padding:7px 10px;border-radius:var(--radius-sm);
+  cursor:pointer;transition:background .15s;
+  font-size:12.5px;color:var(--text-muted);
+}
+.history-item:hover{background:var(--hover);color:var(--text)}
+.history-item.active{background:var(--hover);color:var(--text)}
+.history-item.active .hi-title{color:var(--text)}
+.hi-dot{width:6px;height:6px;border-radius:50%;margin-top:6px;flex-shrink:0;background:var(--text-dim)}
+.hi-dot.active{background:var(--emerald)}
+.hi-body{flex:1;min-width:0}
+.hi-title{font-size:12.5px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi-sub{font-size:10.5px;color:var(--text-dim);margin-top:1px}
+
+/* --- Zone 3: Center Stage --- */
+.center{
+  display:flex;flex-direction:column;
+  background:var(--canvas);
+  position:relative;
+  min-width:0;
+  overflow:hidden;
+}
+/* Subtle ambient background — Magic UI flicker grid */
+.center::before{
+  content:"";position:absolute;inset:0;
+  background-image:
+    radial-gradient(circle at 18% 8%,rgba(59,130,246,.045),transparent 40%),
+    radial-gradient(circle at 82% 92%,rgba(168,85,247,.035),transparent 45%);
+  pointer-events:none;z-index:0;
+}
+
+.center-header{
+  height:50px;flex-shrink:0;
+  display:flex;align-items:center;gap:12px;
+  padding:0 16px;
+  border-bottom:1px solid var(--border);
+  background:rgba(23,23,23,.85);
+  backdrop-filter:blur(12px);
+  position:relative;z-index:5;
+}
+.session-title{
+  display:flex;align-items:center;gap:8px;
+  font-size:13.5px;font-weight:500;
+}
+.session-title .st-dot{width:7px;height:7px;border-radius:50%;background:var(--emerald);box-shadow:0 0 6px var(--emerald)}
+.session-title .st-name{color:var(--text)}
+.session-title .st-meta{color:var(--text-dim);font-size:11.5px;font-weight:400}
+
+.header-spacer{flex:1}
+
+/* Unison mode toggle */
+.mode-toggle{
+  display:flex;align-items:center;
+  background:var(--elevated);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:3px;
+  gap:2px;
+}
+.mode-toggle button{
+  font-size:11px;font-weight:500;
+  padding:5px 10px;border-radius:5px;
+  color:var(--text-muted);
+  transition:all .15s var(--ease);
+  display:flex;align-items:center;gap:5px;
+  white-space:nowrap;
+}
+.mode-toggle button svg{width:12px;height:12px}
+.mode-toggle button:hover{color:var(--text)}
+.mode-toggle button.active{
+  background:var(--hover);color:var(--text);
+  box-shadow:var(--shadow-1);
+}
+
+/* Agent pills */
+.agent-pills{display:flex;align-items:center;gap:6px}
+.agent-pill{
+  display:flex;align-items:center;gap:6px;
+  padding:4px 10px 4px 5px;border-radius:20px;
+  background:var(--elevated);
+  border:1px solid var(--border);
+  font-size:11px;font-weight:500;
+  cursor:pointer;transition:all .15s var(--ease);
+  position:relative;
+}
+.agent-pill:hover{border-color:var(--agent-color);background:var(--hover)}
+.agent-pill.muted{opacity:.4}
+.agent-pill.solo{border-color:var(--agent-color);box-shadow:0 0 0 1px var(--agent-color)}
+.agent-pill .ap-avatar{width:18px;height:18px;border-radius:50%}
+.agent-pill .ap-name{color:var(--text)}
+.agent-pill .ap-status{width:6px;height:6px;border-radius:50%;background:var(--emerald)}
+.agent-pill .ap-status.thinking{background:var(--blue);animation:pulse-dot 1.2s ease infinite}
+.agent-pill .ap-status.idle{background:var(--amber)}
+
+.header-icon-btn{
+  width:30px;height:30px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-muted);transition:all .15s;
+}
+.header-icon-btn:hover{background:var(--hover);color:var(--text)}
+.header-icon-btn svg{width:17px;height:17px}
+
+/* Message stream */
+.stream{
+  flex:1;overflow-y:auto;
+  padding:24px 0 12px;
+  position:relative;z-index:1;
+}
+.stream-inner{max-width:780px;margin:0 auto;padding:0 24px}
+
+/* Welcome / empty state */
+.welcome{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;
+  padding:40px 20px 20px;
+  min-height:60vh;
+  animation:blur-fade-in .6s var(--ease) both;
+}
+.welcome-orb{
+  width:84px;height:84px;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--blue),var(--emerald),var(--amber),var(--violet),var(--blue));
+  filter:blur(.5px);
+  position:relative;
+  animation:spin-slow 8s linear infinite;
+  margin-bottom:24px;
+  box-shadow:0 0 60px rgba(59,130,246,.25);
+}
+.welcome-orb::after{
+  content:"";position:absolute;inset:6px;border-radius:50%;
+  background:var(--canvas);
+}
+.welcome-orb::before{
+  content:"";position:absolute;inset:18px;border-radius:50%;
+  background:radial-gradient(circle,var(--blue),transparent 70%);
+  animation:pulse-glow 3s ease infinite;
+}
+.welcome h1{
+  font-size:26px;font-weight:600;letter-spacing:-.02em;
+  margin-bottom:10px;
+}
+.welcome h1 .grad{
+  background:linear-gradient(90deg,var(--blue),var(--violet),var(--blue));
+  background-size:200% auto;
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:gradient-shift 4s linear infinite;
+}
+.welcome p{color:var(--text-muted);font-size:14px;max-width:480px;margin-bottom:28px}
+
+.prompt-pills{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  width:100%;max-width:620px;
+}
+.prompt-pill{
+  text-align:left;
+  padding:14px 16px;border-radius:var(--radius);
+  background:var(--elevated);
+  border:1px solid var(--border);
+  cursor:pointer;transition:all .2s var(--ease);
+  position:relative;overflow:hidden;
+}
+.prompt-pill:hover{
+  border-color:var(--blue);
+  transform:translateY(-2px);
+  box-shadow:var(--shadow-2);
+}
+.prompt-pill .pp-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:3px}
+.prompt-pill .pp-sub{font-size:11.5px;color:var(--text-muted)}
+.prompt-pill .pp-icon{
+  position:absolute;top:14px;right:14px;
+  width:24px;height:24px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.04);
+}
+.prompt-pill .pp-icon svg{width:14px;height:14px;color:var(--text-muted)}
+
+/* Messages */
+.msg{margin-bottom:24px;animation:msg-in .4s var(--ease) both}
+.msg-user{display:flex;justify-content:flex-end}
+.msg-user .bubble{
+  max-width:78%;
+  background:var(--elevated);
+  border:1px solid var(--border);
+  padding:11px 15px;border-radius:var(--radius);
+  font-size:13.5px;
+}
+.msg-agent{display:flex;gap:12px;align-items:flex-start}
+.msg-agent .ma-avatar{width:30px;height:30px;flex-shrink:0;border-radius:50%;overflow:hidden;position:relative;margin-top:2px}
+.msg-agent .ma-avatar svg{width:100%;height:100%}
+.msg-agent .ma-avatar .ring{
+  position:absolute;inset:-3px;border-radius:50%;
+  border:2px solid var(--agent-color);
+  opacity:0;animation:none;
+}
+.msg-agent.thinking .ma-avatar .ring{opacity:.6;animation:ring-pulse 1.5s ease infinite}
+.msg-agent .ma-body{flex:1;min-width:0}
+.msg-agent .ma-head{
+  display:flex;align-items:center;gap:8px;margin-bottom:4px;
+}
+.msg-agent .ma-name{font-size:12.5px;font-weight:600;color:var(--text)}
+.msg-agent .ma-role{
+  font-size:10.5px;color:var(--text-muted);
+  background:rgba(255,255,255,.04);
+  padding:1px 7px;border-radius:4px;
+}
+.msg-agent .ma-time{font-size:10.5px;color:var(--text-dim);margin-left:auto}
+.msg-agent .ma-text{
+  font-size:13.5px;color:var(--text);line-height:1.65;
+}
+.msg-agent .ma-text p{margin-bottom:8px}
+.msg-agent .ma-text code{
+  font-family:var(--font-mono);font-size:12px;
+  background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px;
+  color:var(--cyan);
+}
+.msg-agent .ma-text pre{
+  font-family:var(--font-mono);font-size:12px;
+  background:#0d0d0d;border:1px solid var(--border);
+  padding:12px 14px;border-radius:8px;overflow-x:auto;
+  margin:8px 0;color:var(--text-code);
+}
+.msg-agent .ma-text pre .k{color:var(--violet)}
+.msg-agent .ma-text pre .s{color:var(--emerald)}
+.msg-agent .ma-text pre .c{color:var(--text-dim);font-style:italic}
+
+/* Thought & Action Accordion (Cursor-style) */
+.accordion{
+  margin:10px 0;
+  border:1px solid var(--border);
+  border-radius:8px;
+  overflow:hidden;
+  background:rgba(0,0,0,.25);
+}
+.acc-head{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 12px;
+  font-size:11.5px;font-weight:500;
+  cursor:pointer;
+  background:rgba(255,255,255,.02);
+  transition:background .15s;
+}
+.acc-head:hover{background:rgba(255,255,255,.05)}
+.acc-head .acc-chev{
+  width:14px;height:14px;color:var(--text-muted);
+  transition:transform .2s var(--ease);
+}
+.acc-head.open .acc-chev{transform:rotate(90deg)}
+.acc-head .acc-icon{
+  width:16px;height:16px;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--agent-color,var(--blue));
+  background:color-mix(in srgb,var(--agent-color,var(--blue)) 18%,transparent);
+}
+.acc-head .acc-icon svg{width:11px;height:11px;color:var(--agent-color,var(--blue))}
+.acc-head .acc-title{color:var(--text);flex:1}
+.acc-head .acc-badge{
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--text-muted);
+  background:rgba(255,255,255,.04);
+  padding:1px 6px;border-radius:4px;
+}
+.acc-head .acc-status{
+  display:flex;align-items:center;gap:4px;
+  font-size:10px;color:var(--emerald);
+}
+.acc-head .acc-status .s-dot{width:5px;height:5px;border-radius:50%;background:var(--emerald)}
+.acc-body{
+  max-height:0;overflow:hidden;
+  transition:max-height .3s var(--ease);
+}
+.acc-head.open + .acc-body{max-height:600px}
+.acc-content{
+  padding:10px 12px 12px;
+  font-family:var(--font-mono);font-size:11.5px;
+  color:var(--text-code);line-height:1.7;
+  border-top:1px solid var(--border);
+}
+.acc-content .log-line{
+  display:flex;gap:8px;padding:1px 0;
+}
+.acc-content .log-time{color:var(--text-dim);flex-shrink:0}
+.acc-content .log-tag{
+  color:var(--agent-color,var(--blue));flex-shrink:0;font-weight:600;
+}
+.acc-content .log-tag.ok{color:var(--emerald)}
+.acc-content .log-tag.warn{color:var(--amber)}
+.acc-content .log-tag.err{color:var(--red)}
+.acc-content .log-tag.info{color:var(--cyan)}
+.acc-content .log-msg{color:var(--text-code)}
+
+/* Set-of-Mark browser screenshot in accordion */
+.som-shot{
+  margin:8px 0;border-radius:8px;overflow:hidden;
+  border:1px solid var(--border);
+  position:relative;
+  background:#1a1a1a;
+}
+.som-shot img{display:block;width:100%}
+.som-box{
+  position:absolute;
+  border:2px solid var(--amber);
+  border-radius:3px;
+}
+.som-box .som-num{
+  position:absolute;top:-2px;left:-2px;
+  background:var(--amber);color:#000;
+  font-size:9px;font-weight:700;font-family:var(--font-mono);
+  padding:1px 4px;border-radius:3px 0 3px 0;
+}
+.som-box.click{border-color:var(--emerald)}
+.som-box.click .som-num{background:var(--emerald);color:#000}
+
+/* Typing indicator */
+.typing{display:flex;align-items:center;gap:4px;padding:4px 0}
+.typing span{
+  width:6px;height:6px;border-radius:50%;background:var(--text-muted);
+  animation:typing-bounce 1.4s ease infinite;
+}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+
+/* Composer */
+.composer-wrap{
+  flex-shrink:0;
+  padding:8px 24px 18px;
+  position:relative;z-index:5;
+  background:linear-gradient(to top,var(--canvas) 60%,transparent);
+}
+.composer{
+  max-width:780px;margin:0 auto;
+  background:var(--elevated);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:8px 10px 8px 12px;
+  transition:border-color .18s,box-shadow .18s;
+  position:relative;
+}
+.composer:focus-within{
+  border-color:rgba(59,130,246,.5);
+  box-shadow:0 0 0 3px rgba(59,130,246,.1),0 8px 24px rgba(0,0,0,.4);
+}
+.composer-input{
+  width:100%;
+  min-height:24px;max-height:160px;
+  resize:none;
+  font-size:14px;line-height:1.55;
+  color:var(--text);
+  padding:6px 4px 6px 0;
+  background:transparent;
+}
+.composer-input::placeholder{color:var(--text-dim)}
+.composer-input:empty::before{
+  content:attr(data-placeholder);color:var(--text-dim);
+}
+.composer-bar{
+  display:flex;align-items:center;gap:6px;
+  margin-top:4px;
+}
+.cb-btn{
+  width:28px;height:28px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-muted);transition:all .15s;
+}
+.cb-btn:hover{background:var(--hover);color:var(--text)}
+.cb-btn svg{width:16px;height:16px}
+.cb-divider{width:1px;height:16px;background:var(--border);margin:0 2px}
+
+.model-pill{
+  display:flex;align-items:center;gap:6px;
+  padding:4px 9px;border-radius:6px;
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--border);
+  font-size:11px;color:var(--text-muted);
+  cursor:pointer;transition:all .15s;
+}
+.model-pill:hover{background:var(--hover);color:var(--text)}
+.model-pill .mp-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald)}
+.model-pill .mp-name{font-family:var(--font-mono);font-size:10.5px}
+
+.composer-send{
+  margin-left:auto;
+  display:flex;align-items:center;gap:6px;
+}
+.send-btn{
+  width:30px;height:30px;border-radius:7px;
+  background:var(--blue);
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;
+  transition:all .15s var(--ease);
+}
+.send-btn:hover{background:#4a90f5;box-shadow:0 0 14px rgba(59,130,246,.4)}
+.send-btn:disabled{background:var(--hover);color:var(--text-dim);cursor:not-allowed}
+.send-btn svg{width:15px;height:15px}
+
+/* @mention and /slash autocomplete popover */
+.ac-pop{
+  position:absolute;bottom:100%;left:0;margin-bottom:6px;
+  background:var(--elevated);
+  border:1px solid var(--border);
+  border-radius:8px;
+  box-shadow:var(--shadow-3);
+  min-width:220px;max-height:240px;overflow-y:auto;
+  padding:4px;
+  display:none;z-index:50;
+}
+.ac-pop.show{display:block;animation:pop-in .15s var(--ease-spring)}
+.ac-group{
+  font-size:10px;font-weight:600;color:var(--text-dim);
+  text-transform:uppercase;letter-spacing:.06em;
+  padding:6px 8px 3px;
+}
+.ac-item{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 8px;border-radius:6px;cursor:pointer;
+  font-size:12.5px;
+}
+.ac-item:hover,.ac-item.sel{background:var(--hover)}
+.ac-item .ac-icon{
+  width:22px;height:22px;border-radius:5px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.05);flex-shrink:0;
+}
+.ac-item .ac-icon svg{width:13px;height:13px}
+.ac-item .ac-main{flex:1;min-width:0}
+.ac-item .ac-name{color:var(--text);font-size:12.5px}
+.ac-item .ac-desc{color:var(--text-muted);font-size:10.5px}
+
+/* --- Zone 4: Right Inspector --- */
+.inspector{
+  background:var(--sidebar);
+  border-left:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  transition:transform .28s var(--ease),opacity .28s var(--ease);
+  z-index:20;
+}
+.insp-header{
+  height:42px;flex-shrink:0;
+  display:flex;align-items:center;
+  border-bottom:1px solid var(--border);
+  padding:0 4px 0 8px;
+}
+.insp-tab{
+  padding:0 12px;height:100%;
+  display:flex;align-items:center;gap:6px;
+  font-size:11.5px;font-weight:500;
+  color:var(--text-muted);
+  border-bottom:2px solid transparent;
+  transition:all .15s;
+  position:relative;
+}
+.insp-tab:hover{color:var(--text)}
+.insp-tab.active{color:var(--text);border-bottom-color:var(--blue)}
+.insp-tab svg{width:14px;height:14px}
+.insp-tab .badge{
+  font-size:9px;background:var(--red);color:#fff;
+  padding:0 5px;border-radius:8px;height:14px;
+  display:flex;align-items:center;font-weight:600;
+}
+.insp-spacer{flex:1}
+.insp-body{flex:1;overflow-y:auto;position:relative}
+.insp-pane{display:none;height:100%;flex-direction:column}
+.insp-pane.active{display:flex}
+
+/* Browser viewport tab */
+.browser-toolbar{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 10px;
+  border-bottom:1px solid var(--border);
+  background:rgba(0,0,0,.2);
+}
+.b-nav-btn{
+  width:26px;height:26px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-muted);transition:all .15s;
+}
+.b-nav-btn:hover{background:var(--hover);color:var(--text)}
+.b-nav-btn svg{width:14px;height:14px}
+.b-url{
+  flex:1;
+  display:flex;align-items:center;gap:6px;
+  background:var(--elevated);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:5px 10px;
+  font-family:var(--font-mono);font-size:11px;
+  color:var(--text-muted);
+}
+.b-url .lock{width:10px;height:10px;color:var(--emerald)}
+.b-takeover{
+  display:flex;align-items:center;gap:5px;
+  padding:5px 10px;border-radius:6px;
+  background:rgba(239,68,68,.12);
+  border:1px solid rgba(239,68,68,.3);
+  color:#f87171;font-size:11px;font-weight:500;
+  transition:all .15s;
+}
+.b-takeover:hover{background:rgba(239,68,68,.2)}
+.b-takeover svg{width:12px;height:12px}
+.b-takeover.active{background:var(--red);color:#fff;border-color:var(--red)}
+
+.browser-viewport{
+  flex:1;position:relative;
+  background:#0a0a0a;
+  overflow:hidden;
+  display:flex;align-items:center;justify-content:center;
+}
+.browser-viewport .frame{
+  width:100%;height:100%;
+  position:relative;
+  background:#fff;
+  overflow:hidden;
+}
+.browser-viewport .frame .page{
+  width:100%;height:100%;
+  background:linear-gradient(180deg,#f5f5f5,#fff);
+  display:flex;flex-direction:column;
+  font-family:var(--font-ui);
+  color:#1a1a1a;
+  position:relative;
+}
+/* Faux webpage rendered inside browser viewport */
+.fw-nav{height:42px;background:#1a1a1a;color:#fff;display:flex;align-items:center;padding:0 16px;gap:14px;font-size:12px}
+.fw-nav .fw-logo{font-weight:700;color:#fff}
+.fw-nav a{color:#bbb;text-decoration:none;font-size:11.5px}
+.fw-nav .fw-search{margin-left:auto;background:#333;border-radius:4px;padding:4px 10px;font-size:11px;color:#888;width:140px}
+.fw-hero{padding:22px 24px;background:linear-gradient(135deg,#3b82f6,#8b5cf6);color:#fff}
+.fw-hero h2{font-size:18px;font-weight:700;margin-bottom:4px}
+.fw-hero p{font-size:11px;opacity:.9}
+.fw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 16px}
+.fw-card{background:#fff;border:1px solid #e5e5e5;border-radius:6px;padding:10px}
+.fw-card .fw-tag{font-size:9px;color:#888;text-transform:uppercase}
+.fw-card h4{font-size:12px;margin:3px 0}
+.fw-card .fw-price{font-size:14px;font-weight:700;color:#10A37F}
+.fw-card .fw-btn{display:inline-block;margin-top:6px;background:#1a1a1a;color:#fff;padding:3px 8px;border-radius:4px;font-size:10px}
+
+/* SoM bounding boxes overlaid on faux page */
+.som-overlay{position:absolute;inset:0;pointer-events:none}
+.som-overlay .box{
+  position:absolute;border:2px solid var(--amber);border-radius:3px;
+  animation:som-pulse 2s ease infinite;
+}
+.som-overlay .box.target{border-color:var(--emerald);box-shadow:0 0 0 3px rgba(16,163,127,.25)}
+.som-overlay .box .lbl{
+  position:absolute;top:-7px;left:-2px;
+  background:var(--amber);color:#000;font-size:8px;font-weight:700;
+  font-family:var(--font-mono);padding:1px 3px;border-radius:3px 0 3px 0;
+}
+.som-overlay .box.target .lbl{background:var(--emerald)}
+
+/* Agent cursor on browser */
+.agent-cursor{
+  position:absolute;width:16px;height:16px;
+  z-index:10;pointer-events:none;
+  transition:left .4s var(--ease),top .4s var(--ease);
+}
+.agent-cursor svg{width:100%;height:100%;filter:drop-shadow(0 0 4px var(--agent-color))}
+.agent-cursor .ac-label{
+  position:absolute;left:14px;top:14px;
+  background:var(--agent-color);color:#fff;
+  font-size:9px;font-weight:600;font-family:var(--font-mono);
+  padding:1px 5px;border-radius:3px;white-space:nowrap;
+}
+
+.browser-status{
+  padding:6px 12px;
+  border-top:1px solid var(--border);
+  background:rgba(0,0,0,.3);
+  font-family:var(--font-mono);font-size:10px;
+  color:var(--text-muted);
+  display:flex;align-items:center;gap:8px;
+}
+.browser-status .bs-dot{width:5px;height:5px;border-radius:50%;background:var(--emerald)}
+
+/* OS & Logs tab */
+.os-toolbar{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 10px;
+  border-bottom:1px solid var(--border);
+  background:rgba(0,0,0,.2);
+  font-size:11px;color:var(--text-muted);
+}
+.os-toolbar .ot-tab{
+  padding:3px 8px;border-radius:5px;
+  font-size:10.5px;cursor:pointer;
+}
+.os-toolbar .ot-tab.active{background:var(--hover);color:var(--text)}
+.os-toolbar .ot-spacer{flex:1}
+.os-toolbar .ot-clear{
+  font-size:10px;color:var(--text-dim);cursor:pointer;
+  padding:3px 6px;border-radius:4px;
+}
+.os-toolbar .ot-clear:hover{color:var(--text);background:var(--hover)}
+
+.os-terminal{
+  flex:1;overflow-y:auto;
+  padding:10px 12px;
+  font-family:var(--font-mono);font-size:11px;
+  line-height:1.7;
+  background:#0a0a0a;
+  color:var(--text-code);
+}
+.os-terminal .tl{display:flex;gap:8px;white-space:pre-wrap;word-break:break-word}
+.os-terminal .tl .t-time{color:#555;flex-shrink:0}
+.os-terminal .tl .t-tag{flex-shrink:0;font-weight:600}
+.os-terminal .tl .t-tag.cmd{color:var(--blue)}
+.os-terminal .tl .t-tag.out{color:var(--text-muted)}
+.os-terminal .tl .t-tag.ok{color:var(--emerald)}
+.os-terminal .tl .t-tag.err{color:var(--red)}
+.os-terminal .tl .t-tag.warn{color:var(--amber)}
+.os-terminal .tl .t-msg{color:var(--text-code)}
+.os-terminal .tl .t-prompt{color:var(--emerald)}
+.os-terminal .tl .t-prompt::before{content:"$ ";color:var(--emerald)}
+
+/* Agent customizer tab */
+.customizer{padding:12px 14px;overflow-y:auto;flex:1}
+.cz-section{margin-bottom:18px}
+.cz-label{
+  font-size:10px;font-weight:600;color:var(--text-dim);
+  text-transform:uppercase;letter-spacing:.06em;
+  margin-bottom:6px;
+}
+.agent-selector{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+  margin-bottom:14px;
+}
+.agent-sel{
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:8px 4px;border-radius:8px;
+  background:var(--elevated);
+  border:1px solid var(--border);
+  cursor:pointer;transition:all .15s;
+}
+.agent-sel:hover{background:var(--hover)}
+.agent-sel.active{border-color:var(--agent-color);box-shadow:0 0 0 1px var(--agent-color)}
+.agent-sel .as-avatar{width:28px;height:28px;border-radius:50%}
+.agent-sel .as-name{font-size:9.5px;color:var(--text-muted);text-align:center}
+
+.cz-field{margin-bottom:12px}
+.cz-field label{
+  display:block;font-size:11px;color:var(--text-muted);
+  margin-bottom:4px;
+}
+.cz-input{
+  width:100%;
+  background:var(--elevated);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:8px 10px;
+  font-size:12.5px;color:var(--text);
+  transition:border-color .15s;
+}
+.cz-input:focus{border-color:var(--blue)}
+.cz-input.mono{font-family:var(--font-mono);font-size:11.5px}
+
+.cz-avatar-row{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:12px;
+}
+.cz-avatar-preview{
+  width:52px;height:52px;border-radius:50%;
+  overflow:hidden;flex-shrink:0;
+  border:2px solid var(--agent-color);
+}
+.cz-avatar-preview svg{width:100%;height:100%}
+.cz-avatar-actions{display:flex;flex-direction:column;gap:5px}
+.cz-mini-btn{
+  display:flex;align-items:center;gap:5px;
+  padding:5px 9px;border-radius:5px;
+  background:var(--elevated);border:1px solid var(--border);
+  font-size:11px;color:var(--text-muted);
+  transition:all .15s;
+}
+.cz-mini-btn:hover{background:var(--hover);color:var(--text)}
+.cz-mini-btn svg{width:12px;height:12px}
+
+/* Monaco-like editor */
+.monaco{
+  background:#0d0d0d;
+  border:1px solid var(--border);
+  border-radius:8px;
+  overflow:hidden;
+}
+.monaco-bar{
+  display:flex;align-items:center;gap:8px;
+  padding:5px 10px;
+  background:rgba(255,255,255,.03);
+  border-bottom:1px solid var(--border);
+  font-size:10.5px;color:var(--text-muted);
+}
+.monaco-bar .mb-file{display:flex;align-items:center;gap:5px;font-family:var(--font-mono)}
+.monaco-bar .mb-file svg{width:11px;height:11px}
+.monaco-bar .mb-spacer{flex:1}
+.monaco-bar .mb-lang{font-family:var(--font-mono);font-size:9.5px;color:var(--text-dim)}
+.monaco-edit{
+  font-family:var(--font-mono);font-size:11.5px;line-height:1.7;
+  color:var(--text-code);
+  padding:8px 0;
+  min-height:160px;max-height:260px;overflow-y:auto;
+  display:flex;
+}
+.monaco-gutter{
+  width:34px;flex-shrink:0;
+  text-align:right;padding-right:8px;
+  color:#444;user-select:none;
+  font-size:11.5px;line-height:1.7;
+}
+.monaco-gutter span{display:block}
+.monaco-content{
+  flex:1;padding:0 10px;
+  white-space:pre-wrap;word-break:break-word;
+  outline:none;contenteditable:true;
+}
+.monaco-content .k{color:var(--violet)}
+.monaco-content .s{color:var(--emerald)}
+.monaco-content .c{color:var(--text-dim);font-style:italic}
+.monaco-content .v{color:var(--amber)}
+
+.cz-propagate{
+  width:100%;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:9px;border-radius:8px;
+  background:linear-gradient(135deg,var(--blue),#2563eb);
+  color:#fff;font-size:12.5px;font-weight:600;
+  margin-top:10px;
+  transition:all .15s var(--ease);
+  position:relative;overflow:hidden;
+}
+.cz-propagate:hover{box-shadow:0 0 18px rgba(59,130,246,.4);transform:translateY(-1px)}
+.cz-propagate svg{width:14px;height:14px}
+
+/* =========================================================================
+   MODALS
+   ========================================================================= */
+.modal-backdrop{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.6);
+  backdrop-filter:blur(6px);
+  z-index:200;
+  display:none;align-items:center;justify-content:center;
+  animation:fade-in .2s var(--ease);
+}
+.modal-backdrop.show{display:flex}
+.modal{
+  background:var(--elevated);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-3);
+  width:520px;max-width:92vw;max-height:88vh;
+  display:flex;flex-direction:column;
+  animation:modal-in .25s var(--ease-spring);
+  overflow:hidden;
+  position:relative;
+}
+.modal-head{
+  display:flex;align-items:center;gap:10px;
+  padding:14px 18px;
+  border-bottom:1px solid var(--border);
+}
+.modal-head .mh-icon{
+  width:30px;height:30px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,rgba(59,130,246,.2),rgba(168,85,247,.15));
+}
+.modal-head .mh-icon svg{width:16px;height:16px;color:var(--blue)}
+.modal-head .mh-title{font-size:14px;font-weight:600}
+.modal-head .mh-sub{font-size:11px;color:var(--text-muted)}
+.modal-head .mh-close{
+  margin-left:auto;width:28px;height:28px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-muted);transition:all .15s;
+}
+.modal-head .mh-close:hover{background:var(--hover);color:var(--text)}
+.modal-body{padding:16px 18px;overflow-y:auto;flex:1}
+.modal-foot{
+  padding:12px 18px;border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;justify-content:flex-end;
+}
+.btn{
+  padding:8px 16px;border-radius:7px;
+  font-size:12.5px;font-weight:500;
+  transition:all .15s var(--ease);
+}
+.btn-ghost{color:var(--text-muted)}
+.btn-ghost:hover{background:var(--hover);color:var(--text)}
+.btn-primary{
+  background:var(--blue);color:#fff;
+}
+.btn-primary:hover{background:#4a90f5;box-shadow:0 0 14px rgba(59,130,246,.35)}
+
+/* API Vault modal fields */
+.vault-row{margin-bottom:14px}
+.vault-row .vr-head{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.vault-row .vr-head .vr-icon{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center}
+.vault-row .vr-head .vr-name{font-size:12.5px;font-weight:500}
+.vault-row .vr-head .vr-status{margin-left:auto;font-size:10px;display:flex;align-items:center;gap:4px}
+.vault-row .vr-head .vr-status .vs-dot{width:6px;height:6px;border-radius:50%}
+.vault-row .vr-head .vr-status.connected .vs-dot{background:var(--emerald)}
+.vault-row .vr-head .vr-status.notset .vs-dot{background:var(--text-dim)}
+.vault-row .vr-input{
+  width:100%;
+  background:var(--canvas);border:1px solid var(--border);
+  border-radius:7px;padding:8px 10px;
+  font-family:var(--font-mono);font-size:12px;color:var(--text);
+  display:flex;align-items:center;gap:8px;
+}
+.vault-row .vr-input input{flex:1;font-family:var(--font-mono);font-size:12px}
+.vault-row .vr-input .vr-eye{width:16px;height:16px;color:var(--text-dim);cursor:pointer}
+
+.vault-models{
+  margin-top:12px;padding:12px;
+  background:var(--canvas);border-radius:8px;border:1px solid var(--border);
+}
+.vault-models .vm-head{font-size:11px;font-weight:600;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.vault-models .vm-list{display:flex;flex-direction:column;gap:4px}
+.vault-models .vm-item{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 8px;border-radius:6px;
+  font-family:var(--font-mono);font-size:11px;
+  background:rgba(255,255,255,.02);
+}
+.vault-models .vm-item .vm-dot{width:6px;height:6px;border-radius:50%;background:var(--emerald)}
+.vault-models .vm-item .vm-name{color:var(--text-code);flex:1}
+.vault-models .vm-item .vm-tag{font-size:9px;color:var(--emerald);background:rgba(16,163,127,.12);padding:1px 6px;border-radius:3px}
+
+/* Avatar gallery */
+.avatar-gallery{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+  margin-top:8px;
+}
+.gallery-item{
+  aspect-ratio:1;border-radius:10px;
+  overflow:hidden;cursor:pointer;
+  border:2px solid transparent;
+  transition:all .15s var(--ease);
+  position:relative;
+}
+.gallery-item:hover{transform:scale(1.04)}
+.gallery-item.selected{border-color:var(--blue);box-shadow:0 0 0 2px rgba(59,130,246,.3)}
+.gallery-item svg{width:100%;height:100%;display:block}
+.gallery-item .gi-check{
+  position:absolute;top:4px;right:4px;
+  width:18px;height:18px;border-radius:50%;
+  background:var(--blue);color:#fff;
+  display:none;align-items:center;justify-content:center;
+}
+.gallery-item.selected .gi-check{display:flex}
+.gallery-item .gi-check svg{width:11px;height:11px}
+
+/* =========================================================================
+   MAGIC UI ANIMATED COMPONENTS
+   ========================================================================= */
+/* Border Beam — animated light traveling along border */
+.border-beam{position:relative;overflow:hidden}
+.border-beam::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+  background:conic-gradient(from var(--beam-angle,0deg),transparent 0deg,transparent 70deg,var(--beam-color,var(--blue)) 90deg,transparent 110deg,transparent 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:beam-rotate 4s linear infinite;
+  pointer-events:none;
+}
+
+/* Shimmer Button */
+.shimmer-btn{position:relative;overflow:hidden}
+.shimmer-btn::after{
+  content:"";position:absolute;top:0;left:-100%;width:60%;height:100%;
+  background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.18) 50%,transparent 80%);
+  animation:shimmer-pass 3s ease infinite;
+}
+
+/* Number ticker */
+.ticker{font-variant-numeric:tabular-nums}
+
+/* Marquee */
+.marquee{display:flex;overflow:hidden;gap:0;mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent)}
+.marquee-track{display:flex;gap:24px;flex-shrink:0;min-width:100%;animation:marquee-scroll 18s linear infinite}
+.marquee:hover .marquee-track{animation-play-state:paused}
+
+/* Neon card */
+.neon-card{
+  position:relative;
+  box-shadow:0 0 0 1px var(--border),0 0 20px -5px var(--neon,var(--blue));
+}
+
+/* Magic card — spotlight follows cursor */
+.magic-card{
+  position:relative;overflow:hidden;
+  --mx:50%;--my:50%;
+}
+.magic-card::before{
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(220px circle at var(--mx) var(--my),rgba(59,130,246,.08),transparent 60%);
+  opacity:0;transition:opacity .3s;pointer-events:none;
+}
+.magic-card:hover::before{opacity:1}
+
+/* Blur fade */
+@keyframes blur-fade-in{from{opacity:0;filter:blur(8px);transform:translateY(8px)}to{opacity:1;filter:blur(0);transform:none}}
+
+/* Status marquee ticker */
+.ticker-bar{
+  height:26px;flex-shrink:0;
+  background:var(--rail);
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;
+  overflow:hidden;
+  font-family:var(--font-mono);font-size:10.5px;
+  color:var(--text-muted);
+}
+.ticker-bar .tk-label{
+  padding:0 10px;flex-shrink:0;
+  color:var(--emerald);font-weight:600;
+  display:flex;align-items:center;gap:5px;
+  border-right:1px solid var(--border);height:100%;
+}
+.ticker-bar .tk-label .tk-dot{width:5px;height:5px;border-radius:50%;background:var(--emerald);animation:pulse-dot 2s ease infinite}
+.ticker-bar .marquee{flex:1}
+
+/* Kill switch overlay */
+.kill-overlay{
+  position:fixed;inset:0;
+  background:rgba(239,68,68,.12);
+  backdrop-filter:blur(8px);
+  z-index:500;
+  display:none;align-items:center;justify-content:center;
+  animation:fade-in .15s;
+}
+.kill-overlay.show{display:flex}
+.kill-card{
+  background:var(--elevated);
+  border:1px solid var(--red);
+  border-radius:14px;
+  padding:28px 36px;
+  text-align:center;
+  box-shadow:0 0 60px rgba(239,68,68,.4);
+  animation:modal-in .2s var(--ease-spring);
+}
+.kill-card .kc-icon{
+  width:56px;height:56px;border-radius:50%;
+  background:rgba(239,68,68,.15);
+  display:flex;align-items:center;justify-content:center;
+  margin:0 auto 14px;
+  animation:pulse-glow 1.5s ease infinite;
+}
+.kill-card .kc-icon svg{width:28px;height:28px;color:var(--red)}
+.kill-card h2{font-size:18px;color:var(--red);margin-bottom:6px}
+.kill-card p{font-size:12.5px;color:var(--text-muted);margin-bottom:16px}
+.kill-card .kc-btn{
+  padding:8px 18px;border-radius:8px;
+  background:var(--red);color:#fff;font-size:12.5px;font-weight:600;
+}
+
+/* Toast */
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:400;display:flex;flex-direction:column;gap:8px}
+.toast{
+  background:var(--elevated);border:1px solid var(--border);
+  border-radius:8px;padding:10px 14px;
+  font-size:12px;color:var(--text);
+  box-shadow:var(--shadow-2);
+  display:flex;align-items:center;gap:8px;
+  animation:toast-in .3s var(--ease-spring);
+  max-width:320px;
+}
+.toast .t-icon{width:16px;height:16px;color:var(--emerald)}
+.toast .t-icon.err{color:var(--red)}
+.toast.fade{animation:toast-out .3s var(--ease) forwards}
+
+/* =========================================================================
+   KEYFRAMES
+   ========================================================================= */
+@keyframes shimmer-slide{0%{background-position:-100% 0}100%{background-position:200% 0}}
+@keyframes shimmer-pass{0%{left:-60%}60%,100%{left:120%}}
+@keyframes beam-rotate{to{--beam-angle:360deg}}
+@property --beam-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes spin-slow{to{transform:rotate(360deg)}}
+@keyframes gradient-shift{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes pulse-glow{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes pulse-dot{0%,100%{opacity:1;box-shadow:0 0 0 0 currentColor}50%{opacity:.5;box-shadow:0 0 0 4px transparent}}
+@keyframes typing-bounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+@keyframes msg-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop-in{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes modal-in{from{opacity:0;transform:scale(.95) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes marquee-scroll{to{transform:translateX(-100%)}}
+@keyframes ring-pulse{0%{transform:scale(1);opacity:.6}50%{transform:scale(1.15);opacity:.2}100%{transform:scale(1);opacity:.6}}
+@keyframes som-pulse{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes toast-in{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+@keyframes toast-out{to{opacity:0;transform:translateX(20px)}}
+
+/* Responsive guard */
+@media (max-width:1100px){
+  :root{--inspector-w:380px}
+}
+@media (max-width:900px){
+  .app{grid-template-columns:var(--rail-w) 1fr}
+  .inspector{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Zone 1: Activity Rail -->
+  <aside class="rail" id="rail"><!-- RAIL --></aside>
+  <!-- Zone 2: Sidebar -->
+  <aside class="sidebar" id="sidebar"><!-- SIDEBAR --></aside>
+  <!-- Zone 3: Center Stage -->
+  <main class="center" id="center"><!-- CENTER --></main>
+  <!-- Zone 4: Right Inspector -->
+  <aside class="inspector" id="inspector"><!-- INSPECTOR --></aside>
+</div>
+
+<!-- Modals -->
+<div class="modal-backdrop" id="modal-agent"><!-- AGENT MODAL --></div>
+<div class="modal-backdrop" id="modal-vault"><!-- VAULT MODAL --></div>
+
+<!-- Kill switch -->
+<div class="kill-overlay" id="kill-overlay"><!-- KILL --></div>
+
+<!-- Toasts -->
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+/* =========================================================================
+   NEXUSOS APPLICATION LOGIC
+   - Lucide-style inline icon library
+   - 8 SVG cybernetic agent avatars (role-tintable)
+   - Zustand-like reactive state store
+   - Multi-agent Unison engine (1–4 agents, blackboard memory)
+   - Magic UI component behaviors
+   ========================================================================= */
+
+/* ---- Lucide-style icon set (stroke-based, 24x24 viewBox) ---- */
+const I = {
+  bot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4"/><circle cx="12" cy="4" r="1"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/></svg>',
+  globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>',
+  terminal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+  sparkles:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+  key:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M11.5 11.5L21 2M18 5l3 3M15 8l3 3"/></svg>',
+  message:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>',
+  paperclip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>',
+  chevronRight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+  chevronDown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>',
+  cpu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>',
+  mouse:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6V18a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3z"/><line x1="12" y1="3" x2="12" y2="8"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
+  square:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>',
+  stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  zap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  layers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+  gitBranch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>',
+  panelLeft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>',
+  panelRight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>',
+  arrowLeft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+  arrowRight:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>',
+  rotate:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  externalLink:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+  activity:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
+  command:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>',
+  mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>',
+  circleSlash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>',
+  hexagon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>',
+};
+
+/* =========================================================================
+   SVG CYBERNETIC AGENT AVATAR LIBRARY (8 distinct portraits)
+   Each tinted via --ac (accent color). Minimalist / futuristic.
+   ========================================================================= */
+const AVATARS = [
+  // 1 — Hexagonal Core
+  (ac)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="ag1" cx="50%" cy="40%" r="70%"><stop offset="0%" stop-color="${ac}" stop-opacity=".25"/><stop offset="100%" stop-color="#0d0d0d"/></radialGradient></defs><rect width="100" height="100" rx="50" fill="url(#ag1)"/><path d="M50 22 L72 35 L72 65 L50 78 L28 65 L28 35 Z" fill="none" stroke="${ac}" stroke-width="1.5" opacity=".7"/><path d="M50 32 L64 40 L64 60 L50 68 L36 60 L36 40 Z" fill="${ac}" fill-opacity=".12" stroke="${ac}" stroke-width="1"/><circle cx="50" cy="50" r="6" fill="${ac}"/><circle cx="50" cy="50" r="3" fill="#fff"/><line x1="50" y1="50" x2="50" y2="32" stroke="${ac}" stroke-width=".8" opacity=".5"/><line x1="50" y1="50" x2="64" y2="40" stroke="${ac}" stroke-width=".8" opacity=".5"/><line x1="50" y1="50" x2="64" y2="60" stroke="${ac}" stroke-width=".8" opacity=".5"/><line x1="50" y1="50" x2="50" y2="68" stroke="${ac}" stroke-width=".8" opacity=".5"/><line x1="50" y1="50" x2="36" y2="60" stroke="${ac}" stroke-width=".8" opacity=".5"/><line x1="50" y1="50" x2="36" y2="40" stroke="${ac}" stroke-width=".8" opacity=".5"/></svg>`,
+
+  // 2 — Cyclops Visor
+  (ac)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ag2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1a1a1a"/><stop offset="100%" stop-color="#0d0d0d"/></linearGradient></defs><rect width="100" height="100" rx="50" fill="url(#ag2)"/><path d="M22 50 Q50 30 78 50 L78 56 Q50 44 22 56 Z" fill="${ac}" opacity=".9"/><ellipse cx="50" cy="53" rx="8" ry="4" fill="#fff"/><circle cx="50" cy="53" r="2" fill="${ac}"/><path d="M30 64 Q50 72 70 64" fill="none" stroke="${ac}" stroke-width="1.2" opacity=".6"/><circle cx="30" cy="40" r="1.5" fill="${ac}"/><circle cx="70" cy="40" r="1.5" fill="${ac}"/><line x1="50" y1="22" x2="50" y2="30" stroke="${ac}" stroke-width="1" opacity=".5"/></svg>`,
+
+  // 3 — Polygon Facet
+  (ac)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="50" fill="#0d0d0d"/><path d="M50 20 L75 38 L68 70 L32 70 L25 38 Z" fill="${ac}" fill-opacity=".1" stroke="${ac}" stroke-width="1.2"/><path d="M50 20 L50 45 M50 45 L32 70 M50 45 L68 70 M50 45 L25 38 M50 45 L75 38" stroke="${ac}" stroke-width=".8" opacity=".5"/><circle cx="42" cy="44" r="2.5" fill="${ac}"/><circle cx="58" cy="44" r="2.5" fill="${ac}"/><path d="M44 56 L56 56" stroke="${ac}" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+
+  // 4 — Neural Mesh Grid
+  (ac)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="50" fill="#0d0d0d"/><g stroke="${ac}" stroke-width=".6" opacity=".4"><line x1="30" y1="30" x2="50" y2="30"/><line x1="50" y1="30" x2="70" y2="30"/><line x1="30" y1="50" x2="50" y2="50"/><line x1="50" y1="50" x2="70" y2="50"/><line x1="30" y1="70" x2="50" y2="70"/><line x1="50" y1="70" x2="70" y2="70"/><line x1="30" y1="30" x2="30" y2="50"/><line x1="30" y1="50" x2="30" y2="70"/><line x1="50" y1="30" x2="50" y2="50"/><line x1="50" y1="50" x2="50" y2="70"/><line x1="70" y1="30" x2="70" y2="50"/><line x1="70" y1="50" x2="70" y2="70"/><line x1="30" y1="30" x2="50" y2="50"/><line x1="70" y1="30" x2="50" y2="50"/><line x1="30" y1="70" x2="50" y2="50"/><line x1="70" y1="70" x2="50" y2="50"/></g><g fill="${ac}"><circle cx="30" cy="30" r="2"/><circle cx="50" cy="30" r="2"/><circle cx="70" cy="30" r="2"/><circle cx="30" cy="50" r="2"/><circle cx="50" cy="50" r="3.5" fill="#fff"/><circle cx="70" cy="50" r="2"/><circle cx="30" cy="70" r="2"/><circle cx="50" cy="70" r="2"/><circle cx="70" cy="70" r="2"/></g></svg>`,
+
+  // 5 — Orbital Rings
+  (ac)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="50" fill="#0d0d0d"/><g fill="none" stroke="${ac}" stroke-width="1"><ellipse cx="50" cy="50" rx="28" ry="10" opacity=".5"/><ellipse cx="50" cy="50" rx="28" ry="10" opacity=".5" transform="rotate(60 50 50)"/><ellipse cx="50" cy="50" rx="28" ry="10" opacity=".5" transform="rotate(120 50 50)"/></g><circle cx="50" cy="50" r="8" fill="${ac}"/><circle cx="50" cy="50" r="4" fill="#fff"/><circle cx="78" cy="50" r="2.5" fill="${ac}"/><circle cx="35" cy="74" r="2" fill="${ac}"/><circle cx="35" cy="26" r="2" fill="${ac}"/></svg>`,
+
+  // 6 — Diamond Facets
+  (ac)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="50" fill="#0d0d0d"/><path d="M50 18 L80 50 L50 82 L20 50 Z" fill="${ac}" fill-opacity=".08" stroke="${ac}" stroke-width="1.2"/><path d="M50 18 L50 50 L20 50 M50 50 L80 50 M50 50 L50 82" stroke="${ac}" stroke-width=".8" opacity=".5"/><path d="M35 42 L45 42 L45 52 L35 52 Z M55 42 L65 42 L65 52 L55 52 Z" fill="${ac}"/><circle cx="50" cy="62" r="2" fill="${ac}"/></svg>`,
+
+  // 7 — Cybernetic Mask (vertical bars)
+  (ac)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="50" fill="#0d0d0d"/><path d="M28 30 Q50 24 72 30 L72 66 Q50 76 28 66 Z" fill="${ac}" fill-opacity=".06" stroke="${ac}" stroke-width="1.2"/><rect x="36" y="42" width="10" height="14" rx="2" fill="${ac}" opacity=".85"/><rect x="54" y="42" width="10" height="14" rx="2" fill="${ac}" opacity=".85"/><line x1="46" y1="49" x2="54" y2="49" stroke="${ac}" stroke-width="1"/><rect x="44" y="60" width="12" height="2" rx="1" fill="${ac}"/><line x1="30" y1="38" x2="30" y2="58" stroke="${ac}" stroke-width=".8" opacity=".5"/><line x1="70" y1="38" x2="70" y2="58" stroke="${ac}" stroke-width=".8" opacity=".5"/></svg>`,
+
+  // 8 — Quantum Fractal
+  (ac)=>`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="50" fill="#0d0d0d"/><g fill="none" stroke="${ac}" stroke-width=".8"><circle cx="50" cy="50" r="24" opacity=".6"/><circle cx="50" cy="50" r="16" opacity=".7"/><circle cx="50" cy="50" r="8" opacity=".85"/></g><g stroke="${ac}" stroke-width=".6" opacity=".5"><line x1="50" y1="26" x2="50" y2="74"/><line x1="26" y1="50" x2="74" y2="50"/><line x1="33" y1="33" x2="67" y2="67"/><line x1="67" y1="33" x2="33" y2="67"/></g><circle cx="50" cy="50" r="4" fill="#fff"/><circle cx="50" cy="26" r="1.8" fill="${ac}"/><circle cx="50" cy="74" r="1.8" fill="${ac}"/><circle cx="26" cy="50" r="1.8" fill="${ac}"/><circle cx="74" cy="50" r="1.8" fill="${ac}"/></svg>`,
+];
+
+/* =========================================================================
+   STATE STORE — Zustand-like reactive store with subscribe/emit
+   ========================================================================= */
+const Store = (() => {
+  const state = {
+    // 4 default agents (PRD §2.1 — Cobalt Lead, Emerald Browser, Amber OS, Violet Research)
+    agents: [
+      { id:'a1', name:'ATLAS',  role:'Lead Orchestrator',  color:'#3B82F6', avatar:0, model:'openrouter:nous-hermes-3-405b:free', status:'idle',  progress:0,  muted:false, solo:false, active:true,
+        prompt:'You are ATLAS, the Lead Orchestrator. You decompose complex goals into sub-tasks and delegate to your squad. Always think step-by-step, emit a plan before acting, and broadcast discoveries to the shared blackboard. Prioritize correctness and verify outputs from squad members before reporting to the user.' },
+      { id:'a2', name:'ORACLE', role:'Browser / Web Ops',  color:'#10A37F', avatar:1, model:'openrouter:nous-hermes-3-70b:free',    status:'idle',  progress:0,  muted:false, solo:false, active:true,
+        prompt:'You are ORACLE, the Browser & Web Operations agent. You control a headful Chromium instance via Playwright. Use navigate, click, type, extract_dom, and capture_annotated_screenshot tools. Always ground actions in Set-of-Mark visual screenshots. Broadcast extracted URLs, credentials, and DOM state to the blackboard. Respect rate limits and human-takeover pauses.' },
+      { id:'a3', name:'CIPHER', role:'OS / System Exec',    color:'#F59E0B', avatar:2, model:'lm-studio:local',                   status:'idle',  progress:0,  muted:false, solo:false, active:true,
+        prompt:'You are CIPHER, the OS & System Execution agent. You operate the local desktop via nut.js / pyautogui and a sandboxed shell. Available tools: os_mouse_move, os_click, os_type, os_shortcut, run_shell_command, read_write_file. Always confirm destructive operations. Emit every shell command and its stdout/stderr to the telemetry log. Halt immediately on the global kill-switch.' },
+      { id:'a4', name:'VERITAS',role:'Research / Verifier', color:'#A855F7', avatar:3, model:'keras:gemma-2b:free',               status:'idle',  progress:0,  muted:false, solo:false, active:false,
+        prompt:'You are VERITAS, the Research & Verification agent. You cross-check facts, verify prices, validate sources, and audit the squad\'s outputs for hallucination. Cite every claim with a URL. Flag unverified assertions explicitly. Never present future or unreleased information as fact.' },
+    ],
+    selectedAgentId:'a1',
+    activeView:'chat',          // rail view: chat, squad, browser, os, prompt-studio, vault
+    sessionMode:'parallel',     // parallel | sequential | supervisor
+    sessions: [
+      { id:'s1', title:'Competitor pricing audit — Q4 SaaS tools', group:'today', active:true, agentIds:['a1','a2','a4'], msgCount:14, time:'2m ago' },
+      { id:'s2', title:'Scrape LinkedIn sales navigator leads',    group:'today', active:false,agentIds:['a2'],          msgCount:8,  time:'1h ago' },
+      { id:'s3', title:'Reorganize local Downloads folder',        group:'7d',   active:false,agentIds:['a3'],          msgCount:5,  time:'2d ago' },
+      { id:'s4', title:'Verify 3 research paper citations',         group:'7d',   active:false,agentIds:['a4'],          msgCount:11, time:'4d ago' },
+      { id:'s5', title:'Auto-fill vendor registration forms',       group:'7d',   active:false,agentIds:['a1','a2'],     msgCount:22, time:'6d ago' },
+      { id:'s6', title:'Daily news digest + sentiment',             group:'flows',active:false,agentIds:['a1','a2','a3','a4'],msgCount:140,time:'9am daily' },
+      { id:'s7', title:'Weekly invoice download + filing',          group:'flows',active:false,agentIds:['a3'],          msgCount:38, time:'Fri 5pm' },
+    ],
+    messages: [
+      { id:'m1', agentId:null, kind:'user', text:'Audit the pricing pages of our top 4 SaaS competitors and compile a comparison table. Cross-check every price with a second source.', time:'2:14 PM' },
+      { id:'m2', agentId:'a1', kind:'agent', text:'<p>Plan decomposed and delegated across the squad:</p><p><code>ORACLE</code> → navigate to each competitor pricing page, capture annotated screenshots, extract plan names + prices.<br><code>VERITAS</code> → cross-check each extracted price against a secondary source (archive.org or the vendor\'s own footer).<br><code>ATLAS</code> → assemble the comparison table once both return.</p><p>Executing in <strong>Parallel Swarm</strong> mode. Broadcasting the URL list to the blackboard now.</p>', time:'2:14 PM', status:'done',
+        accordions:[
+          { title:'Plan & Task Decomposition', icon:I.layers, badge:'4 sub-tasks', status:'delegated', open:true,
+            body:`<div class="log-line"><span class="log-time">2:14:01</span><span class="log-tag">ATLAS</span><span class="log-msg">goal_received → "audit 4 SaaS competitor pricing"</span></div>
+<div class="log-line"><span class="log-time">2:14:02</span><span class="log-tag">ATLAS</span><span class="log-msg">decompose → [navigate_4, extract_14, verify_14, assemble_table]</span></div>
+<div class="log-line"><span class="log-time">2:14:03</span><span class="log-tag">ATLAS</span><span class="log-msg">delegate → ORACLE:sub_tasks[0..1] · VERITAS:sub_task[2] · ATLAS:sub_task[3]</span></div>
+<div class="log-line"><span class="log-time">2:14:04</span><span class="log-tag ok">ok</span><span class="log-msg">blackboard_broadcast → target_urls[4]</span></div>` }
+        ] },
+      { id:'m3', agentId:'a2', kind:'agent', text:'<p>Navigated to <code>notion.so/pricing</code> — captured an annotated Set-of-Mark screenshot, extracted 5 plan cards via <code>.pricing-card</code> selector. Continuing to the remaining 3 competitors in parallel tabs.</p>', time:'2:14 PM', status:'done',
+        accordions:[
+          { title:'Browser Actions — notion.so/pricing', icon:I.globe, badge:'5 actions', status:'complete', open:false,
+            body:`<div class="log-line"><span class="log-time">2:14:10</span><span class="log-tag">BROWSER</span><span class="log-msg">navigate("https://notion.so/pricing")</span></div>
+<div class="log-line"><span class="log-time">2:14:11</span><span class="log-tag">BROWSER</span><span class="log-msg">wait_for_selector(".pricing-card") → resolved 1.2s</span></div>
+<div class="log-line"><span class="log-time">2:14:12</span><span class="log-tag info">info</span><span class="log-msg">capture_annotated_screenshot → 14 SoM bounding boxes</span></div>
+<div class="log-line"><span class="log-time">2:14:13</span><span class="log-tag">BROWSER</span><span class="log-msg">extract_dom({selector:".pricing-card", fields:["plan","price","features"]})</span></div>
+<div class="log-line"><span class="log-time">2:14:14</span><span class="log-tag ok">ok</span><span class="log-msg">extracted → 5 entries · broadcast to blackboard[extracted]</span></div>
+<div class="log-line"><span class="log-time">2:14:15</span><span class="log-tag warn">warn</span><span class="log-msg">annual discount tier requires click → deferred to VERITAS</span></div>` },
+          { title:'Set-of-Mark Screenshot', icon:I.image, badge:'14 boxes', status:'annotated', open:false,
+            color:'#10A37F',
+            body:`<div class="som-shot"><div style="background:linear-gradient(180deg,#f5f5f5,#fff);padding:0;font-family:Inter,sans-serif;color:#1a1a1a;border-radius:6px;overflow:hidden">
+<div style="background:#1a1a1a;color:#fff;padding:8px 14px;font-size:11px;display:flex;gap:12px;align-items:center"><b>Notion</b><span style="color:#888;font-size:10px">Product · Pricing · Customers</span><span style="margin-left:auto;background:#333;padding:3px 8px;border-radius:4px;font-size:10px;color:#888">Search</span></div>
+<div style="padding:12px 16px"><div style="font-size:14px;font-weight:700">Plans for every team</div><div style="font-size:10px;color:#888;margin:2px 0 8px">Choose your plan</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;position:relative" id="som-grid">
+<div style="background:#fff;border:1px solid #e5e5e5;border-radius:6px;padding:8px"><div style="font-size:9px;color:#888;text-transform:uppercase">Free</div><div style="font-size:13px;font-weight:700;margin:2px 0">$0</div><div style="font-size:9px;color:#666">For individuals</div></div>
+<div style="background:#fff;border:1px solid #e5e5e5;border-radius:6px;padding:8px"><div style="font-size:9px;color:#888;text-transform:uppercase">Plus</div><div style="font-size:13px;font-weight:700;color:#10A37F;margin:2px 0">$10</div><div style="font-size:9px;color:#666">Per seat / mo</div></div>
+<div style="background:#fff;border:1px solid #e5e5e5;border-radius:6px;padding:8px"><div style="font-size:9px;color:#888;text-transform:uppercase">Business</div><div style="font-size:13px;font-weight:700;margin:2px 0">$18</div><div style="font-size:9px;color:#666">Per seat / mo</div></div>
+<div style="background:#fff;border:1px solid #e5e5e5;border-radius:6px;padding:8px"><div style="font-size:9px;color:#888;text-transform:uppercase">Enterprise</div><div style="font-size:13px;font-weight:700;margin:2px 0">Custom</div><div style="font-size:9px;color:#666">Contact sales</div></div>
+</div></div>
+<div style="position:relative;height:0">
+<div style="position:absolute;top:-78px;left:6px;width:54px;height:60px;border:2px solid #F59E0B;border-radius:3px"><span style="position:absolute;top:-7px;left:-2px;background:#F59E0B;color:#000;font-size:8px;font-weight:700;font-family:JetBrains Mono;padding:1px 3px;border-radius:3px 0 3px 0">1</span></div>
+<div style="position:absolute;top:-78px;left:64px;width:54px;height:60px;border:2px solid #10A37F;border-radius:3px;box-shadow:0 0 0 3px rgba(16,163,127,.25)"><span style="position:absolute;top:-7px;left:-2px;background:#10A37F;color:#000;font-size:8px;font-weight:700;font-family:JetBrains Mono;padding:1px 3px;border-radius:3px 0 3px 0">2 ✓</span></div>
+<div style="position:absolute;top:-78px;left:122px;width:54px;height:60px;border:2px solid #F59E0B;border-radius:3px"><span style="position:absolute;top:-7px;left:-2px;background:#F59E0B;color:#000;font-size:8px;font-weight:700;font-family:JetBrains Mono;padding:1px 3px;border-radius:3px 0 3px 0">3</span></div>
+<div style="position:absolute;top:-78px;left:180px;width:54px;height:60px;border:2px solid #F59E0B;border-radius:3px"><span style="position:absolute;top:-7px;left:-2px;background:#F59E0B;color:#000;font-size:8px;font-weight:700;font-family:JetBrains Mono;padding:1px 3px;border-radius:3px 0 3px 0">4</span></div>
+</div>
+</div></div>` }
+        ] },
+      { id:'m4', agentId:'a4', kind:'agent', text:'<p>Cross-checked Notion pricing against the Wayback Machine snapshot from 2025-10-04 and Notion\'s own footer. <strong style="color:var(--emerald)">All 3 paid prices verified</strong> ($10 / $18 / Custom). Enterprise "Custom" confirmed via the vendor\'s sales-page DOM. No discrepancies found.</p>', time:'2:14 PM', status:'done',
+        accordions:[
+          { title:'Verification Log', icon:I.shield, badge:'3/3 verified', status:'passed', open:false,
+            color:'#A855F7',
+            body:`<div class="log-line"><span class="log-time">2:14:18</span><span class="log-tag">VERIFY</span><span class="log-msg">web_search("notion pricing 2025 site:web.archive.org")</span></div>
+<div class="log-line"><span class="log-time">2:14:19</span><span class="log-tag">VERIFY</span><span class="log-msg">fetch("web.archive.org/web/20251004/notion.so/pricing")</span></div>
+<div class="log-line"><span class="log-time">2:14:20</span><span class="log-tag ok">ok</span><span class="log-msg">$10 Plus · matches extracted value ✓</span></div>
+<div class="log-line"><span class="log-time">2:14:21</span><span class="log-tag ok">ok</span><span class="log-msg">$18 Business · matches extracted value ✓</span></div>
+<div class="log-line"><span class="log-time">2:14:22</span><span class="log-tag ok">ok</span><span class="log-msg">Enterprise=Custom · confirmed via /enterprise contact DOM ✓</span></div>` }
+        ] },
+    ],
+    // Blackboard memory (shared across agents)
+    blackboard: [
+      { id:'b1', ts:'2:14:03', agent:'ATLAS',  key:'target_urls',  val:'notion.so/pricing · linear.app/pricing · figma.com/pricing · airtable.com/pricing' },
+      { id:'b2', ts:'2:14:09', agent:'ORACLE', key:'nav_ok',       val:'4/4 pages loaded · avg 1.8s · 0 captchas' },
+      { id:'b3', ts:'2:14:22', agent:'ORACLE', key:'extracted',    val:'14 plan entries · 9 price points · 3 annual/discount tiers' },
+    ],
+    // OS telemetry log
+    osLogs: [
+      { ts:'2:14:01', tag:'cmd', msg:'playwright launch --headful --cdp-port=9222' },
+      { ts:'2:14:02', tag:'ok',  msg:'Chromium context ready · 4 tabs allocated' },
+      { ts:'2:14:10', tag:'out', msg:'[a2] navigate(notion.so/pricing) → 200 OK (1.2s)' },
+      { ts:'2:14:11', tag:'out', msg:'[a2] capture_annotated_screenshot → 14 SoM boxes' },
+      { ts:'2:14:12', tag:'out', msg:'[a2] extract_dom(.pricing-card) → 5 entries' },
+      { ts:'2:14:18', tag:'cmd', msg:'[a4] web_search "notion pricing 2025"' },
+      { ts:'2:14:20', tag:'ok',  msg:'[a4] secondary source confirmed: $10/$18/$28 per user/mo' },
+      { ts:'2:14:25', tag:'warn',msg:'rate-limit proximity: openrouter hermes-3-405b · 78% of window' },
+    ],
+    // API vault status
+    vault: {
+      openrouter: { connected:true,  key:'sk-or-v1-••••••••••••4f2a', models:8 },
+      keras:      { connected:true,  key:'AIza•••••••••••••9cBx',    models:4 },
+      lmstudio:   { connected:false, url:'http://localhost:1234/v1', models:0 },
+    },
+    sidebarCollapsed:false,
+    inspectorCollapsed:false,
+    inspectorTab:'browser',  // browser | os | customizer
+    takeoverActive:false,
+    composerValue:'',
+  };
+  const subs = new Set();
+  return {
+    get:()=>state,
+    set(patch){ Object.assign(state, patch); subs.forEach(fn=>fn(state)); },
+    update(fn){ fn(state); subs.forEach(fn=>fn(state)); },
+    subscribe(fn){ subs.add(fn); return ()=>subs.delete(fn); },
+  };
+})();
+
+/* ---- helpers ---- */
+const $ = (sel,root=document)=>root.querySelector(sel);
+const $$ = (sel,root=document)=>[...root.querySelectorAll(sel)];
+const el = (tag,cls='',html='')=>{ const e=document.createElement(tag); if(cls)e.className=cls; if(html)e.innerHTML=html; return e; };
+const now = ()=>{ const d=new Date(); return d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); };
+const agentById = id=>Store.get().agents.find(a=>a.id===id);
+const avatarSVG = (idx,color)=>AVATARS[idx%AVATARS.length](color);
+const esc = s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* =========================================================================
+   RENDER — ACTIVITY RAIL (Zone 1, 48px)
+   ========================================================================= */
+function renderRail(){
+  const s = Store.get();
+  const items = [
+    { id:'chat',          icon:I.message,  label:'Chat & Sessions' },
+    { id:'squad',         icon:I.bot,      label:'Agent Squad (1–4)' },
+    { id:'browser',       icon:I.globe,    label:'Live Browser View' },
+    { id:'os',            icon:I.terminal, label:'OS Sandbox / Terminal' },
+    { id:'prompt-studio', icon:I.sparkles, label:'Prompt Studio (LM Studio)' },
+    { id:'vault',         icon:I.key,      label:'API & Key Vault' },
+  ];
+  const html = `
+    <div class="rail-logo">${I.hexagon}</div>
+    ${items.map(it=>`
+      <button class="rail-btn ${s.activeView===it.id?'active':''}" data-view="${it.id}">
+        ${it.icon}
+        <span class="tip">${it.label}</span>
+      </button>`).join('')}
+    <div class="rail-spacer"></div>
+    <button class="rail-btn bottom" id="kill-btn" title="Emergency Stop (Ctrl+Shift+Esc)">
+      ${I.stop}
+      <span class="tip">Emergency Kill-Switch</span>
+    </button>
+    <button class="rail-btn bottom" id="toggle-sidebar" title="Toggle Sidebar">
+      ${I.panelLeft}
+      <span class="tip">Toggle Sidebar</span>
+    </button>
+  `;
+  $('#rail').innerHTML = html;
+  $$('#rail .rail-btn[data-view]').forEach(b=>{
+    b.onclick = ()=>{
+      const v = b.dataset.view;
+      if(v==='vault'){ openVaultModal(); return; }
+      if(v==='squad'){ Store.set({activeView:'squad', inspectorTab:'customizer'}); }
+      else if(v==='browser'){ Store.set({activeView:'browser', inspectorTab:'browser'}); }
+      else if(v==='os'){ Store.set({activeView:'os', inspectorTab:'os'}); }
+      else if(v==='prompt-studio'){ Store.set({activeView:'prompt-studio', inspectorTab:'customizer'}); }
+      else { Store.set({activeView:v}); }
+    };
+  });
+  $('#kill-btn').onclick = triggerKill;
+  $('#toggle-sidebar').onclick = ()=>Store.set({sidebarCollapsed:!s.sidebarCollapsed});
+}
+
+/* =========================================================================
+   RENDER — SIDEBAR (Zone 2, 260px)
+   ========================================================================= */
+function renderSidebar(){
+  const s = Store.get();
+  const activeAgents = s.agents.filter(a=>a.active);
+  const groups = [
+    { id:'today',  label:'Today',            items:s.sessions.filter(x=>x.group==='today') },
+    { id:'7d',     label:'Previous 7 Days',  items:s.sessions.filter(x=>x.group==='7d') },
+    { id:'flows',  label:'Automated Workflows',items:s.sessions.filter(x=>x.group==='flows') },
+  ];
+  const html = `
+    <div class="sidebar-top">
+      <button class="new-session-btn shimmer-btn" id="new-session">
+        ${I.plus}
+        <span>New Unison Session</span>
+        <span class="kbd">⌘N</span>
+      </button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Active Squad <span class="count">${activeAgents.length}/4</span></div>
+      <div class="roster" id="roster">
+        ${activeAgents.map(a=>renderRosterCard(a)).join('')}
+        ${activeAgents.length<4?`<div class="add-agent" id="add-agent">${I.plus} Add Agent ${activeAgents.length+1}</div>`:''}
+      </div>
+    </div>
+    <div class="sidebar-section" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <div class="sidebar-label">Session History</div>
+      <div class="history" id="history">
+        ${groups.map(g=>g.items.length?`
+          <div class="history-group">
+            <div class="sidebar-label" style="padding-left:0;font-size:9px">${g.label}</div>
+            ${g.items.map(sess=>`
+              <div class="history-item ${sess.active?'active':''}" data-session="${sess.id}">
+                <div class="hi-dot ${sess.active?'active':''}"></div>
+                <div class="hi-body">
+                  <div class="hi-title">${esc(sess.title)}</div>
+                  <div class="hi-sub">${sess.msgCount} msgs · ${sess.time} · ${sess.agentIds.length} agent${sess.agentIds.length>1?'s':''}</div>
+                </div>
+              </div>`).join('')}
+          </div>`:'').join('')}
+      </div>
+    </div>
+  `;
+  $('#sidebar').innerHTML = html;
+  $('#new-session').onclick = ()=>toast('New Unison Session created','check');
+  $$('#history .history-item').forEach(h=>{
+    h.onclick = ()=>{
+      Store.update(st=>{ st.sessions.forEach(x=>x.active=false); const t=st.sessions.find(x=>x.id===h.dataset.session); if(t)t.active=true; });
+      toast('Switched session','check');
+    };
+  });
+  const add = $('#add-agent'); if(add) add.onclick = ()=>{
+    const next = s.agents.find(a=>!a.active);
+    if(next){ Store.update(st=>{ const a=st.agents.find(x=>x.id===next.id); a.active=true; }); toast(`${next.name} activated`,'check'); }
+  };
+}
+
+function renderRosterCard(a){
+  const s = Store.get();
+  return `
+    <div class="roster-card ${s.selectedAgentId===a.id?'selected':''}" data-agent="${a.id}" style="--agent-color:${a.color}">
+      <div class="avatar-wrap">
+        ${avatarSVG(a.avatar,a.color)}
+        <div class="status-dot ${a.status}"></div>
+      </div>
+      <div class="roster-meta">
+        <div class="roster-name">${a.name}</div>
+        <div class="roster-role">${a.role}</div>
+        <div class="roster-progress"><span style="width:${a.progress}%"></span></div>
+      </div>
+      <button class="roster-edit" data-edit="${a.id}">${I.settings}</button>
+    </div>`;
+}
+
+// Delegated handlers for roster cards (re-bound each render)
+function bindRoster(){
+  $$('#sidebar .roster-card').forEach(card=>{
+    card.onclick = (e)=>{
+      if(e.target.closest('.roster-edit')) return;
+      Store.set({selectedAgentId:card.dataset.agent, inspectorTab:'customizer'});
+      if(!Store.get().inspectorVisible) Store.set({inspectorCollapsed:false});
+    };
+    const editBtn = card.querySelector('.roster-edit');
+    if(editBtn) editBtn.onclick = (e)=>{ e.stopPropagation(); Store.set({selectedAgentId:card.dataset.agent}); openAgentModal(card.dataset.agent); };
+  });
+}
+
+/* =========================================================================
+   RENDER — CENTER STAGE (Zone 3)
+   Header + Message Stream + Floating Composer
+   ========================================================================= */
+function renderCenter(){
+  const s = Store.get();
+  const sess = s.sessions.find(x=>x.active) || s.sessions[0];
+  const activeAgents = s.agents.filter(a=>a.active);
+  const modes = [
+    { id:'parallel',   label:'Parallel Swarm',   icon:I.layers },
+    { id:'sequential', label:'Sequential',        icon:I.gitBranch },
+    { id:'supervisor', label:'Supervisor',        icon:I.shield },
+  ];
+  const html = `
+    <header class="center-header">
+      <div class="session-title">
+        <div class="st-dot"></div>
+        <span class="st-name">${esc(sess.title)}</span>
+        <span class="st-meta">· ${activeAgents.length} agents · ${sess.msgCount} msgs</span>
+      </div>
+      <div class="header-spacer"></div>
+      <div class="agent-pills">
+        ${activeAgents.map(a=>`
+          <div class="agent-pill ${a.muted?'muted':''} ${a.solo?'solo':''}" data-pill="${a.id}" style="--agent-color:${a.color}">
+            <div class="ap-avatar">${avatarSVG(a.avatar,a.color)}</div>
+            <span class="ap-name">${a.name}</span>
+            <span class="ap-status ${a.status}"></span>
+          </div>`).join('')}
+      </div>
+      <div class="mode-toggle">
+        ${modes.map(m=>`<button class="${s.sessionMode===m.id?'active':''}" data-mode="${m.id}">${m.icon}${m.label}</button>`).join('')}
+      </div>
+      <button class="header-icon-btn" id="toggle-inspector" title="Toggle Inspector">${I.panelRight}</button>
+    </header>
+    <div class="stream" id="stream">
+      <div class="stream-inner" id="stream-inner">${renderStream(s)}</div>
+    </div>
+    <div class="composer-wrap">
+      <div class="composer" id="composer">
+        <div class="ac-pop" id="ac-pop"></div>
+        <textarea class="composer-input" id="composer-input" rows="1"
+          data-placeholder="Message your squad… use @Agent to address one, or / for commands"></textarea>
+        <div class="composer-bar">
+          <button class="cb-btn" title="Attach file">${I.paperclip}</button>
+          <button class="cb-btn" title="Attach image">${I.image}</button>
+          <button class="cb-btn" title="Voice input">${I.mic}</button>
+          <div class="cb-divider"></div>
+          <div class="model-pill" id="model-pill">
+            <span class="mp-dot"></span>
+            <span class="mp-name">OpenRouter · Nous Hermes Free</span>
+          </div>
+          <div class="composer-send">
+            <button class="cb-btn" id="slash-btn" title="Slash commands">${I.command}</button>
+            <button class="send-btn" id="send-btn" title="Send">${I.send}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ticker-bar">
+      <div class="tk-label"><span class="tk-dot"></span>LIVE</div>
+      <div class="marquee"><div class="marquee-track">
+        <span>● ATLAS orchestrating 4 sub-tasks</span>
+        <span>● ORACLE on tab 2/4 · notion.so/pricing</span>
+        <span>● CIPHER idle · awaiting file ops</span>
+        <span>● VERITAS verified 9/14 prices</span>
+        <span>● Blackboard: 3 entries broadcast</span>
+        <span>● OpenRouter hermes-3-405b · 78% rate window</span>
+        <span>● Emergency hotkey armed: Ctrl+Shift+Esc</span>
+      </div></div>
+    </div>
+  `;
+  $('#center').innerHTML = html;
+  bindCenter();
+}
+
+function renderStream(s){
+  if(s.messages.length===0){
+    return renderWelcome();
+  }
+  return s.messages.map(m=>{
+    if(m.kind==='user') return `
+      <div class="msg msg-user"><div class="bubble">${m.text}</div></div>`;
+    const a = agentById(m.agentId)||{name:'System',role:'',color:'#888',avatar:0};
+    return `
+      <div class="msg msg-agent ${m.status==='thinking'?'thinking':''}" style="--agent-color:${a.color}">
+        <div class="ma-avatar">
+          ${avatarSVG(a.avatar,a.color)}
+          <div class="ring"></div>
+        </div>
+        <div class="ma-body">
+          <div class="ma-head">
+            <span class="ma-name">${a.name}</span>
+            <span class="ma-role">${a.role}</span>
+            <span class="ma-time">${m.time}</span>
+          </div>
+          <div class="ma-text">${m.text}</div>
+          ${m.accordions?m.accordions.map(renderAccordion).join(''):''}
+          ${m.status==='thinking'?`<div class="typing"><span></span><span></span><span></span></div>`:''}
+        </div>
+      </div>`;
+  }).join('') + (s.thinking?`
+    <div class="msg msg-agent thinking" style="--agent-color:${agentById(s.thinking)?.color||'#888'}">
+      <div class="ma-avatar">${avatarSVG(agentById(s.thinking)?.avatar||0,agentById(s.thinking)?.color||'#888')}<div class="ring"></div></div>
+      <div class="ma-body">
+        <div class="ma-head"><span class="ma-name">${agentById(s.thinking)?.name||''}</span><span class="ma-role">${agentById(s.thinking)?.role||''}</span></div>
+        <div class="typing"><span></span><span></span><span></span></div>
+      </div>
+    </div>`:'');
+}
+
+function renderWelcome(){
+  const pills = [
+    { icon:I.globe,   title:'Scrape competitor pricing',   sub:'ORACLE navigates + extracts, VERITAS verifies' },
+    { icon:I.terminal,title:'Reorganize my Downloads',     sub:'CIPHER sorts 1,200 files by type & date' },
+    { icon:I.search,  title:'Research a market segment',   sub:'ATLAS decomposes, squad gathers sources' },
+    { icon:I.zap,     title:'Auto-fill vendor forms',      sub:'4 agents parallel across 4 tabs' },
+  ];
+  return `
+    <div class="welcome">
+      <div class="welcome-orb"></div>
+      <h1>Welcome to <span class="grad">NexusOS</span></h1>
+      <p>Your personal autonomous agent platform. Deploy up to <strong style="color:var(--text)">4 concurrent agents</strong>, orchestrate them in Parallel, Sequential, or Supervisor mode, and watch them collaborate on a shared blackboard.</p>
+      <div class="prompt-pills">
+        ${pills.map(p=>`
+          <div class="prompt-pill magic-card" data-prompt="${esc(p.title)}">
+            <div class="pp-icon">${p.icon}</div>
+            <div class="pp-title">${p.title}</div>
+            <div class="pp-sub">${p.sub}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function renderAccordion(acc){
+  return `
+    <div class="accordion" style="--agent-color:${acc.color||'#3B82F6'}">
+      <div class="acc-head ${acc.open?'open':''}" data-acc>
+        <span class="acc-chev">${I.chevronRight}</span>
+        <span class="acc-icon">${acc.icon||I.terminal}</span>
+        <span class="acc-title">${acc.title}</span>
+        ${acc.badge?`<span class="acc-badge">${acc.badge}</span>`:''}
+        ${acc.status?`<span class="acc-status"><span class="s-dot"></span>${acc.status}</span>`:''}
+      </div>
+      <div class="acc-body">
+        <div class="acc-content">${acc.body}</div>
+      </div>
+    </div>`;
+}
+
+function bindCenter(){
+  const s = Store.get();
+  // mode toggle
+  $$('.mode-toggle button').forEach(b=>{
+    b.onclick = ()=>Store.set({sessionMode:b.dataset.mode});
+  });
+  // agent pills — click to solo, shift-click to mute
+  $$('.agent-pill').forEach(p=>{
+    p.onclick = (e)=>{
+      const id=p.dataset.pill;
+      Store.update(st=>{
+        const a=st.agents.find(x=>x.id===id);
+        if(e.shiftKey){ a.muted=!a.muted; if(a.muted)a.solo=false; }
+        else {
+          // solo toggle: if already solo, clear; else solo this one
+          const anySolo=st.agents.some(x=>x.solo);
+          st.agents.forEach(x=>x.solo=false);
+          a.solo = !anySolo || (anySolo && st.agents.find(x=>x.solo)!==undefined && !a.solo);
+          if(!a.solo && !anySolo) a.solo=true;
+        }
+      });
+      toast(e.shiftKey?'Agent muted toggled':'Solo mode toggled','check');
+    };
+  });
+  // inspector toggle
+  $('#toggle-inspector').onclick = ()=>Store.set({inspectorCollapsed:!Store.get().inspectorCollapsed});
+  // prompt pills
+  $$('.prompt-pill').forEach(p=>{
+    p.onclick = ()=>{ $('#composer-input').value = p.dataset.prompt; $('#composer-input').focus(); };
+    p.onmousemove = (e)=>{ const r=p.getBoundingClientRect(); p.style.setProperty('--mx',(e.clientX-r.left)+'px'); p.style.setProperty('--my',(e.clientY-r.top)+'px'); };
+  });
+  // composer
+  bindComposer();
+  // accordion toggle
+  $$('#stream .acc-head').forEach(h=>{
+    h.onclick = ()=>{ h.classList.toggle('open'); const body=h.nextElementSibling; body.style.maxHeight = h.classList.contains('open')?body.scrollHeight+'px':'0'; };
+  });
+}
+
+/* =========================================================================
+   COMPOSER BINDING — auto-expand, @mentions, /slash commands
+   ========================================================================= */
+function bindComposer(){
+  const ta=$('#composer-input'), pop=$('#ac-pop');
+  const grow=()=>{ ta.style.height='auto'; ta.style.height=Math.min(ta.scrollHeight,160)+'px'; };
+  ta.oninput=()=>{
+    grow();
+    const v=ta.value, caret=ta.selectionStart, before=v.slice(0,caret);
+    const m=before.match(/(@|\/)(\w*)$/);
+    if(!m){ pop.classList.remove('show'); return; }
+    const type=m[1], q=m[2].toLowerCase();
+    let items=[];
+    if(type==='@'){
+      const s=Store.get();
+      items=s.agents.filter(a=>a.active && (a.name.toLowerCase().includes(q)||a.id.includes(q)))
+        .map(a=>({icon:avatarSVG(a.avatar,a.color),name:`@${a.name}`,desc:a.role,insert:`@${a.name} `}));
+      items.push({icon:I.bot,name:'@All',desc:'Address entire squad',insert:'@All '});
+      renderAC(pop,'Route to Agent',items);
+    } else {
+      const cmds=[
+        {icon:I.globe,name:'/browser',desc:'Open browser automation',insert:'/browser '},
+        {icon:I.terminal,name:'/os',desc:'Run OS / shell command',insert:'/os '},
+        {icon:I.sparkles,name:'/prompt',desc:'Edit agent system prompt',insert:'/prompt '},
+        {icon:I.image,name:'/screenshot',desc:'Capture annotated screenshot',insert:'/screenshot '},
+        {icon:I.stop,name:'/stop',desc:'Halt all running agents',insert:'/stop '},
+        {icon:I.layers,name:'/parallel',desc:'Switch to Parallel Swarm',insert:'/parallel '},
+        {icon:I.gitBranch,name:'/sequential',desc:'Switch to Sequential Pipeline',insert:'/sequential '},
+        {icon:I.shield,name:'/supervisor',desc:'Switch to Supervisor mode',insert:'/supervisor '},
+      ].filter(c=>c.name.includes(q));
+      renderAC(pop,'Slash Commands',cmds);
+    }
+  };
+  ta.onkeydown=(e)=>{
+    if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMessage(); }
+    if(e.key==='Escape'){ pop.classList.remove('show'); }
+    if((e.key==='ArrowDown'||e.key==='ArrowUp')&&pop.classList.contains('show')){
+      const items=$$('.ac-pop .ac-item'); if(!items.length)return;
+      e.preventDefault();
+      let sel=pop.querySelector('.ac-item.sel'); let i=items.indexOf(sel);
+      i=e.key==='ArrowDown'?i+1:i-1; if(i<0)i=0; if(i>=items.length)i=items.length-1;
+      items.forEach(x=>x.classList.remove('sel')); items[i].classList.add('sel'); items[i].scrollIntoView({block:'nearest'});
+    }
+    if(e.key==='Tab'&&pop.classList.contains('show')){ const sel=pop.querySelector('.ac-item.sel'); if(sel){ e.preventDefault(); applyAC(sel); } }
+  };
+  ta.onclick=()=>{ if(!ta.value.match(/[@/]\w*$/)) pop.classList.remove('show'); };
+  $('#send-btn').onclick=sendMessage;
+  $('#slash-btn').onclick=()=>{ ta.value='/'; ta.focus(); ta.dispatchEvent(new Event('input')); };
+  $('#model-pill').onclick=()=>toast('Model router: OpenRouter Nous Hermes · Keras Gemma · LM Studio','check');
+}
+function renderAC(pop,group,items){
+  if(!items.length){ pop.classList.remove('show'); return; }
+  pop.innerHTML=`<div class="ac-group">${group}</div>`+items.map((it,i)=>`
+    <div class="ac-item ${i===0?'sel':''}" data-insert="${esc(it.insert)}">
+      <div class="ac-icon" ${it.color?`style="color:${it.color}"`:''}>${it.icon}</div>
+      <div class="ac-main"><div class="ac-name">${it.name}</div><div class="ac-desc">${it.desc}</div></div>
+    </div>`).join('');
+  pop.classList.add('show');
+  $$('.ac-item',pop).forEach(it=>it.onclick=()=>applyAC(it));
+}
+function applyAC(item){
+  const ta=$('#composer-input'), v=ta.value, caret=ta.selectionStart;
+  const before=v.slice(0,caret).replace(/(@|\/)(\w*)$/,''), after=v.slice(caret);
+  ta.value=before+item.dataset.insert+after;
+  const pos=(before+item.dataset.insert).length;
+  ta.focus(); ta.setSelectionRange(pos,pos);
+  $('#ac-pop').classList.remove('show'); ta.dispatchEvent(new Event('input'));
+}
+
+function sendMessage(){
+  const ta=$('#composer-input'), text=ta.value.trim();
+  if(!text)return;
+  const s=Store.get();
+  Store.update(st=>{ st.messages.push({id:'m'+Date.now(),agentId:null,kind:'user',text:esc(text),time:now()}); });
+  ta.value=''; ta.style.height='auto';
+  $('#ac-pop').classList.remove('show');
+  // handle /slash commands
+  if(text.startsWith('/')){
+    const cmd=text.split(' ')[0];
+    if(cmd==='/stop'){ triggerKill(); return; }
+    if(cmd==='/browser'){ Store.set({inspectorTab:'browser',inspectorCollapsed:false}); toast('Browser panel opened','check'); return; }
+    if(cmd==='/os'){ Store.set({inspectorTab:'os',inspectorCollapsed:false}); toast('OS terminal opened','check'); return; }
+    if(cmd==='/prompt'){ Store.set({inspectorTab:'customizer',inspectorCollapsed:false}); toast('Agent prompt editor opened','check'); return; }
+    if(cmd==='/parallel'){ Store.set({sessionMode:'parallel'}); toast('Mode → Parallel Swarm','check'); return; }
+    if(cmd==='/sequential'){ Store.set({sessionMode:'sequential'}); toast('Mode → Sequential Pipeline','check'); return; }
+    if(cmd==='/supervisor'){ Store.set({sessionMode:'supervisor'}); toast('Mode → Supervisor','check'); return; }
+  }
+  // route to an agent
+  const mention=text.match(/@(\w+)/);
+  let target = s.agents.find(a=>a.solo) || (mention? s.agents.find(a=>a.name.toLowerCase()===mention[1].toLowerCase()||mention[1].toLowerCase()==='all'):null) || s.agents.find(a=>a.active&&a.id==='a1') || s.agents.find(a=>a.active);
+  if(target){ simulateAgentReply(target.id, text); }
+  else { toast('No active agent to route to','err'); }
+}
+
+function simulateAgentReply(agentId, userText){
+  Store.update(st=>{ st.agents.find(x=>x.id===agentId).status='thinking'; st.thinking=agentId; });
+  // add a live OS log entry
+  Store.update(st=>{ st.osLogs.push({ts:now().replace(' ',''),tag:'cmd',msg:`[${agentById(agentId).name}] process("${esc(userText.slice(0,32))}…")`}); });
+  setTimeout(()=>{
+    const a=agentById(agentId);
+    const replies={
+      a1:`<p>Acknowledged. Decomposing "<code>${esc(userText.slice(0,40))}…</code>" into sub-tasks and broadcasting to the squad. I'll assemble results once ORACLE and VERITAS report back to the blackboard.</p>`,
+      a2:`<p>Opening a fresh browser context. I'll navigate to the target, capture a Set-of-Mark screenshot, and extract the DOM. Watch live in the <strong>Browser Viewport</strong> tab on the right.</p>`,
+      a3:`<p>OS bridge connected. Shell runner is sandboxed under <code>~/nexusos-sandbox</code>. Every command and its stdout/stderr will stream to the <strong>OS & Logs</strong> tab. Halt anytime with Ctrl+Shift+Escape.</p>`,
+      a4:`<p>I'll cross-check each claim against at least two independent sources and flag anything unverifiable. Citations will be attached to every assertion I emit.</p>`,
+    };
+    const accs = {
+      a2:[{ title:'Browser Action Plan', icon:I.globe, badge:'queued', status:'planning', open:false,
+        body:`<div class="log-line"><span class="log-time">${now()}</span><span class="log-tag">PLAN</span><span class="log-msg">navigate(target) → wait_for_load → capture_som → extract_dom</span></div>
+<div class="log-line"><span class="log-time">${now()}</span><span class="log-tag">PLAN</span><span class="log-msg">broadcast extracted → blackboard[extracted]</span></div>` }],
+      a3:[{ title:'Command Queue', icon:I.terminal, badge:'1 cmd', status:'ready', open:false,
+        body:`<div class="log-line"><span class="log-time">${now()}</span><span class="log-tag">CMD</span><span class="log-msg">run_shell_command("ls -la ~/nexusos-sandbox")</span></div>` }],
+    };
+    Store.update(st=>{
+      st.messages.push({id:'m'+Date.now(),agentId,kind:'agent',text:replies[agentId]||'<p>On it.</p>',time:now(),status:'done',accordions:accs[agentId]});
+      st.agents.find(x=>x.id===agentId).status='idle'; st.thinking=null;
+      st.osLogs.push({ts:now().replace(' ',''),tag:'ok',msg:`[${a.name}] task complete · blackboard updated`});
+    });
+  }, 1600);
+}
+
+/* =========================================================================
+   RIGHT INSPECTOR (Zone 4) — 3 tabs
+   ========================================================================= */
+function renderInspector(){
+  const s=Store.get();
+  const tabs=[
+    {id:'browser',icon:I.globe,label:'Browser'},
+    {id:'os',icon:I.terminal,label:'OS & Logs'},
+    {id:'customizer',icon:I.settings,label:'Agent'},
+  ];
+  $('#inspector').innerHTML=`
+    <div class="insp-header">
+      ${tabs.map(t=>`<div class="insp-tab ${s.inspectorTab===t.id?'active':''}" data-tab="${t.id}">${t.icon}<span>${t.label}</span></div>`).join('')}
+      <div class="insp-spacer"></div>
+      <button class="header-icon-btn" id="insp-refresh" title="Refresh">${I.refresh}</button>
+    </div>
+    <div class="insp-body">
+      ${renderBrowserPane(s)}
+      ${renderOSPane(s)}
+      ${renderCustomizerPane(s)}
+    </div>`;
+  $$('.insp-tab').forEach(t=>t.onclick=()=>Store.set({inspectorTab:t.dataset.tab}));
+  $('#insp-refresh').onclick=()=>{ toast('Inspector refreshed','check'); };
+  bindBrowserPane(); bindCustomizerPane();
+}
+
+function renderBrowserPane(s){
+  return `
+    <div class="insp-pane ${s.inspectorTab==='browser'?'active':''}">
+      <div class="browser-toolbar">
+        <button class="b-nav-btn" title="Back">${I.arrowLeft}</button>
+        <button class="b-nav-btn" title="Forward">${I.arrowRight}</button>
+        <button class="b-nav-btn" title="Reload">${I.rotate}</button>
+        <div class="b-url"><span class="lock">${I.lock}</span><span>notion.so/pricing</span></div>
+        <button class="b-takeover ${s.takeoverActive?'active':''}" id="takeover-btn">${I.pause}<span>${s.takeoverActive?'Paused':'Take Control'}</span></button>
+      </div>
+      <div class="browser-viewport">
+        <div class="frame"><div class="page">
+          <div class="fw-nav"><span class="fw-logo">Notion</span><a>Product</a><a>Pricing</a><a>Customers</a><a>Enterprise</a><div class="fw-search">Search…</div></div>
+          <div class="fw-hero"><h2>Plans for every team</h2><p>Choose your plan · cancel anytime</p></div>
+          <div class="fw-grid">
+            <div class="fw-card"><div class="fw-tag">Free</div><h4>For individuals</h4><div class="fw-price">$0</div><span class="fw-btn">Get started</span></div>
+            <div class="fw-card"><div class="fw-tag">Plus</div><h4>For small teams</h4><div class="fw-price">$10</div><span class="fw-btn">Try for free</span></div>
+            <div class="fw-card"><div class="fw-tag">Business</div><h4>For growing teams</h4><div class="fw-price">$18</div><span class="fw-btn">Try for free</span></div>
+            <div class="fw-card"><div class="fw-tag">Enterprise</div><h4>For organizations</h4><div class="fw-price">Custom</div><span class="fw-btn">Contact sales</span></div>
+            <div class="fw-card" style="grid-column:span 3"><div class="fw-tag">Compare</div><h4>Full feature matrix</h4><div style="font-size:11px;color:#666;margin-top:4px">Free → Plus → Business → Enterprise</div></div>
+          </div>
+          <div class="som-overlay">
+            <div class="box" style="top:108px;left:16px;width:120px;height:90px"><span class="lbl">1</span></div>
+            <div class="box target" style="top:108px;left:148px;width:120px;height:90px"><span class="lbl">2 ✓</span></div>
+            <div class="box" style="top:108px;left:280px;width:120px;height:90px"><span class="lbl">3</span></div>
+            <div class="box" style="top:108px;left:412px;width:120px;height:90px"><span class="lbl">4</span></div>
+          </div>
+          <div class="agent-cursor" id="agent-cursor" style="--agent-color:#10A37F;left:200px;top:160px">${I.mouse}<div class="ac-label">ORACLE · click #2</div></div>
+        </div></div>
+      </div>
+      <div class="browser-status">
+        <span class="bs-dot"></span><span>agent: ORACLE</span><span>·</span>
+        <span>action: click(SoM #2)</span><span>·</span><span>latency: 84ms</span>
+        <span style="margin-left:auto;color:var(--emerald)">streaming</span>
+      </div>
+    </div>`;
+}
+function bindBrowserPane(){
+  const btn=$('#takeover-btn');
+  if(btn) btn.onclick=()=>{
+    Store.update(st=>{ st.takeoverActive=!st.takeoverActive; });
+    toast(Store.get().takeoverActive?'Agent paused — manual control':'Agent resumed','check');
+    renderInspector();
+  };
+  const cursor=$('#agent-cursor');
+  if(cursor){
+    let t=0;
+    setInterval(()=>{
+      if(Store.get().takeoverActive)return;
+      t+=0.5;
+      cursor.style.left=(180+Math.sin(t)*90)+'px';
+      cursor.style.top=(150+Math.cos(t*0.8)*40)+'px';
+    },800);
+  }
+}
+
+function renderOSPane(s){
+  return `
+    <div class="insp-pane ${s.inspectorTab==='os'?'active':''}">
+      <div class="os-toolbar">
+        <div class="ot-tab active">Terminal</div><div class="ot-tab">Mouse/KB</div><div class="ot-tab">File Diffs</div>
+        <div class="ot-spacer"></div>
+        <button class="ot-clear" id="os-clear">Clear</button>
+      </div>
+      <div class="os-terminal" id="os-terminal">
+        ${s.osLogs.map(l=>`<div class="tl"><span class="t-time">${l.ts}</span><span class="t-tag ${l.tag}">${l.tag==='cmd'?'$':l.tag.toUpperCase()}</span><span class="t-msg">${esc(l.msg)}</span></div>`).join('')}
+        <div class="tl"><span class="t-time">${now().replace(' ','')}</span><span class="t-prompt"></span></div>
+      </div>
+    </div>`;
+}
+
+function renderCustomizerPane(s){
+  const a=agentById(s.selectedAgentId)||s.agents[0];
+  return `
+    <div class="insp-pane ${s.inspectorTab==='customizer'?'active':''}">
+      <div class="customizer">
+        <div class="cz-section">
+          <div class="cz-label">Select Agent</div>
+          <div class="agent-selector">
+            ${s.agents.map(x=>`<div class="agent-sel ${x.id===a.id?'active':''}" data-sel="${x.id}" style="--agent-color:${x.color}"><div class="as-avatar">${avatarSVG(x.avatar,x.color)}</div><div class="as-name">${x.name}</div></div>`).join('')}
+          </div>
+        </div>
+        <div class="cz-section" style="--agent-color:${a.color}">
+          <div class="cz-avatar-row">
+            <div class="cz-avatar-preview">${avatarSVG(a.avatar,a.color)}</div>
+            <div class="cz-avatar-actions">
+              <button class="cz-mini-btn" id="cz-upload">${I.upload}<span>Upload</span></button>
+              <button class="cz-mini-btn" id="cz-url">${I.link}<span>From URL</span></button>
+              <button class="cz-mini-btn" id="cz-gallery">${I.image}<span>Gallery</span></button>
+            </div>
+          </div>
+          <div class="cz-field"><label>Agent Name</label><input class="cz-input" id="cz-name" value="${a.name}" /></div>
+          <div class="cz-field"><label>Role Title</label><input class="cz-input" id="cz-role" value="${a.role}" /></div>
+          <div class="cz-field">
+            <label>Assigned Model</label>
+            <input class="cz-input mono" id="cz-model" value="${a.model}" />
+            <div style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap">
+              ${['openrouter:nous-hermes-3-405b:free','openrouter:nous-hermes-3-70b:free','keras:gemma-2b:free','lm-studio:local'].map(m=>`<button class="cz-mini-btn" data-model="${m}" style="font-family:var(--font-mono);font-size:10px">${m.split(':').slice(-1)[0]}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="cz-section">
+          <div class="cz-label">System Prompt <span style="float:right;color:var(--text-dim);text-transform:none;font-weight:400">Live hot-reload</span></div>
+          <div class="monaco" style="--agent-color:${a.color}">
+            <div class="monaco-bar"><span class="mb-file">${I.edit}<span>system_prompt.md</span></span><span class="mb-spacer"></span><span class="mb-lang">markdown · ${a.name.toLowerCase()}.prompt</span></div>
+            <div class="monaco-edit">
+              <div class="monaco-gutter" id="cz-gutter">${a.prompt.split('\n').map((_,i)=>`<span>${i+1}</span>`).join('')}</div>
+              <div class="monaco-content" id="cz-prompt" contenteditable="true">${esc(a.prompt)}</div>
+            </div>
+          </div>
+          <button class="cz-propagate shimmer-btn" id="cz-propagate">${I.save}<span>Save &amp; Propagate</span></button>
+          <div style="display:flex;gap:6px;margin-top:8px">
+            <button class="cz-mini-btn" id="cz-meta" style="flex:1;justify-content:center">${I.sparkles}<span>Meta-Prompt</span></button>
+            <button class="cz-mini-btn" id="cz-lmstudio" style="flex:1;justify-content:center">${I.cpu}<span>LM Studio Sync</span></button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+function bindCustomizerPane(){
+  $$('.agent-sel').forEach(sel=>sel.onclick=()=>Store.set({selectedAgentId:sel.dataset.sel}));
+  const name=$('#cz-name'), role=$('#cz-role'), model=$('#cz-model'), prompt=$('#cz-prompt');
+  if(name) name.onchange=()=>Store.update(st=>{agentById(st.selectedAgentId).name=name.value;});
+  if(role) role.onchange=()=>Store.update(st=>{agentById(st.selectedAgentId).role=role.value;});
+  if(model) model.onchange=()=>Store.update(st=>{agentById(st.selectedAgentId).model=model.value;});
+  $$('[data-model]').forEach(b=>b.onclick=()=>{ if(model){model.value=b.dataset.model;model.onchange();} });
+  if(prompt){
+    const gutter=$('#cz-gutter');
+    prompt.oninput=()=>{ const lines=prompt.innerText.split('\n'); gutter.innerHTML=lines.map((_,i)=>`<span>${i+1}</span>`).join(''); };
+  }
+  const prop=$('#cz-propagate');
+  if(prop) prop.onclick=()=>{ if(prompt){ Store.update(st=>{agentById(st.selectedAgentId).prompt=prompt.innerText;}); toast('System prompt propagated · session hot-reloaded','check'); } };
+  const meta=$('#cz-meta'); if(meta) meta.onclick=()=>toast('Meta-prompt sent to router · rewriting…','check');
+  const lms=$('#cz-lmstudio'); if(lms) lms.onclick=()=>{ const v=Store.get().vault.lmstudio; toast(v.connected?'Syncing with LM Studio':'LM Studio not connected — open API Vault','check'); };
+  const gal=$('#cz-gallery'); if(gal) gal.onclick=()=>openAgentModal(Store.get().selectedAgentId);
+  const up=$('#cz-upload'); if(up) up.onclick=()=>toast('File picker · upload PNG/JPG/WEBP/GIF','check');
+  const url=$('#cz-url'); if(url) url.onclick=()=>toast('Paste image URL to set avatar','check');
+}
+
+/* =========================================================================
+   MODALS — Agent Customizer (with avatar gallery) + API Vault
+   ========================================================================= */
+function openAgentModal(agentId,showGallery){
+  Store.set({selectedAgentId:agentId});
+  const a=agentById(agentId);
+  const m=$('#modal-agent');
+  m.innerHTML=`
+    <div class="modal">
+      <div class="modal-head">
+        <div class="mh-icon">${I.bot}</div>
+        <div><div class="mh-title">Customize Agent</div><div class="mh-sub">${a.name} · ${a.role}</div></div>
+        <button class="mh-close" id="agent-close">${I.x}</button>
+      </div>
+      <div class="modal-body">
+        <div class="cz-field"><label>Agent Name</label><input class="cz-input" id="m-name" value="${a.name}" /></div>
+        <div class="cz-field"><label>Role Title</label><input class="cz-input" id="m-role" value="${a.role}" /></div>
+        <div class="cz-label" style="margin-top:14px">Default Avatar Library</div>
+        <div class="avatar-gallery">
+          ${AVATARS.map((av,i)=>`<div class="gallery-item ${i===a.avatar?'selected':''}" data-av="${i}" style="--ac:${a.color}">${av(a.color)}<div class="gi-check">${I.check}</div></div>`).join('')}
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="cz-mini-btn" style="flex:1;justify-content:center" id="m-upload">${I.upload}<span>Upload Custom</span></button>
+          <button class="cz-mini-btn" style="flex:1;justify-content:center" id="m-url">${I.link}<span>From URL</span></button>
+        </div>
+        <div class="cz-field" style="margin-top:14px"><label>System Prompt</label>
+          <div class="monaco" style="--agent-color:${a.color}">
+            <div class="monaco-bar"><span class="mb-file">${I.edit}<span>system_prompt.md</span></span><span class="mb-spacer"></span><span class="mb-lang">live</span></div>
+            <div class="monaco-edit"><div class="monaco-gutter" id="m-gutter">${a.prompt.split('\n').map((_,i)=>`<span>${i+1}</span>`).join('')}</div><div class="monaco-content" id="m-prompt" contenteditable="true">${esc(a.prompt)}</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="m-cancel">Cancel</button>
+        <button class="btn btn-primary shimmer-btn" id="m-save">${I.check}<span style="margin-left:6px">Save &amp; Propagate</span></button>
+      </div>
+    </div>`;
+  m.classList.add('show');
+  $('#agent-close').onclick=closeModals;
+  $('#m-cancel').onclick=closeModals;
+  $$('.gallery-item').forEach(g=>g.onclick=()=>{
+    $$('.gallery-item').forEach(x=>x.classList.remove('selected'));
+    g.classList.add('selected');
+    Store.update(st=>{ agentById(agentId).avatar=+g.dataset.av; });
+  });
+  const mp=$('#m-prompt'), mg=$('#m-gutter');
+  if(mp) mp.oninput=()=>{ mg.innerHTML=mp.innerText.split('\n').map((_,i)=>`<span>${i+1}</span>`).join(''); };
+  $('#m-save').onclick=()=>{
+    Store.update(st=>{
+      const ag=agentById(agentId);
+      ag.name=$('#m-name').value; ag.role=$('#m-role').value;
+      if(mp) ag.prompt=mp.innerText;
+    });
+    closeModals(); toast('Agent saved & propagated','check');
+  };
+  $('#m-upload').onclick=()=>toast('File picker opened','check');
+  $('#m-url').onclick=()=>toast('Paste image URL','check');
+}
+
+function openVaultModal(){
+  const s=Store.get(), v=s.vault;
+  const models=[
+    'nousresearch/hermes-3-llama-3.1-405b:free','nousresearch/hermes-3-llama-3.1-70b:free',
+    'nousresearch/nous-hermes-2-mixtral-8x7b-dpo:free','nousresearch/hermes-2-pro-llama-3-8b:free',
+  ];
+  const kerasModels=['gemma-2b:free','gemma-7b:free','gemini-1.5-flash:free'];
+  $('#modal-vault').innerHTML=`
+    <div class="modal">
+      <div class="modal-head">
+        <div class="mh-icon">${I.key}</div>
+        <div><div class="mh-title">API &amp; Key Vault</div><div class="mh-sub">Securely stored via Electron safeStorage · local only</div></div>
+        <button class="mh-close" id="vault-close">${I.x}</button>
+      </div>
+      <div class="modal-body">
+        <div class="vault-row">
+          <div class="vr-head">
+            <div class="vr-icon" style="background:rgba(59,130,246,.15);color:var(--blue)">${I.zap}</div>
+            <div class="vr-name">OpenRouter API Key</div>
+            <div class="vr-status ${v.openrouter.connected?'connected':'notset'}"><span class="vs-dot"></span>${v.openrouter.connected?'Connected':'Not set'}</div>
+          </div>
+          <div class="vr-input"><span style="color:var(--text-dim)">sk-or-v1-</span><input type="password" value="••••••••••••4f2a" /><span class="vr-eye">${I.eye}</span></div>
+        </div>
+        <div class="vault-models">
+          <div class="vm-head">${I.bot}<span>Auto-Discovered Free Nous Hermes Models (${v.openrouter.models})</span></div>
+          <div class="vm-list">${models.map(m=>`<div class="vm-item"><span class="vm-dot"></span><span class="vm-name">${m}</span><span class="vm-tag">FREE</span></div>`).join('')}</div>
+        </div>
+        <div class="vault-row" style="margin-top:14px">
+          <div class="vr-head">
+            <div class="vr-icon" style="background:rgba(245,158,11,.15);color:var(--amber)">${I.cpu}</div>
+            <div class="vr-name">Keras / Google AI Key</div>
+            <div class="vr-status ${v.keras.connected?'connected':'notset'}"><span class="vs-dot"></span>${v.keras.connected?'Connected':'Not set'}</div>
+          </div>
+          <div class="vr-input"><span style="color:var(--text-dim)">AIza</span><input type="password" value="••••••••••••9cBx" /><span class="vr-eye">${I.eye}</span></div>
+        </div>
+        <div class="vault-models">
+          <div class="vm-head">${I.bot}<span>Keras Free-Tier Models (${v.keras.models})</span></div>
+          <div class="vm-list">${kerasModels.map(m=>`<div class="vm-item"><span class="vm-dot"></span><span class="vm-name">${m}</span><span class="vm-tag">FREE</span></div>`).join('')}</div>
+        </div>
+        <div class="vault-row" style="margin-top:14px">
+          <div class="vr-head">
+            <div class="vr-icon" style="background:rgba(168,85,247,.15);color:var(--violet)">${I.cpu}</div>
+            <div class="vr-name">LM Studio Local Endpoint</div>
+            <div class="vr-status ${v.lmstudio.connected?'connected':'notset'}"><span class="vs-dot"></span>${v.lmstudio.connected?'Connected':'Offline'}</div>
+          </div>
+          <div class="vr-input"><input value="${v.lmstudio.url}" /><span class="vr-eye">${I.refresh}</span></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="v-cancel">Close</button>
+        <button class="btn btn-primary shimmer-btn" id="v-save">${I.save}<span style="margin-left:6px">Save Keys</span></button>
+      </div>
+    </div>`;
+  $('#modal-vault').classList.add('show');
+  $('#vault-close').onclick=closeModals;
+  $('#v-cancel').onclick=closeModals;
+  $('#v-save').onclick=()=>{ closeModals(); toast('Keys encrypted & saved to safeStorage','check'); };
+  $$('.vr-eye').forEach(e=>e.onclick=()=>{ const inp=e.previousElementSibling; inp.type=inp.type==='password'?'text':'password'; });
+}
+
+function closeModals(){ $$('.modal-backdrop').forEach(m=>m.classList.remove('show')); }
+
+/* =========================================================================
+   KILL-SWITCH + TOAST
+   ========================================================================= */
+function triggerKill(){
+  const ov=$('#kill-overlay');
+  ov.innerHTML=`
+    <div class="kill-card">
+      <div class="kc-icon">${I.stop}</div>
+      <h2>ALL AGENTS HALTED</h2>
+      <p>Browser and OS automation loops have been aborted.<br>Keyboard, mouse, and shell execution are suspended.</p>
+      <button class="kc-btn" id="kill-resume">Acknowledge &amp; Resume Control</button>
+    </div>`;
+  ov.classList.add('show');
+  Store.update(st=>{ st.agents.forEach(a=>{a.status='idle';a.progress=0;}); st.thinking=null; });
+  $('#kill-resume').onclick=()=>ov.classList.remove('show');
+}
+
+function toast(msg,icon){
+  const wrap=$('#toasts');
+  const t=el('div','toast',`<span class="t-icon ${icon==='err'?'err':''}">${icon==='err'?I.x:I.check}</span><span>${msg}</span>`);
+  wrap.appendChild(t);
+  setTimeout(()=>{ t.classList.add('fade'); setTimeout(()=>t.remove(),300); }, 2600);
+}
+
+/* =========================================================================
+   MAIN RENDER LOOP + INIT
+   ========================================================================= */
+function renderAll(){
+  const s=Store.get();
+  const app=$('#app');
+  app.classList.toggle('sidebar-collapsed', s.sidebarCollapsed);
+  app.classList.toggle('inspector-collapsed', s.inspectorCollapsed);
+  renderRail();
+  renderSidebar();
+  bindRoster();
+  renderCenter();
+  renderInspector();
+  // re-bind accordion open state (preserve which are open)
+  $$('#stream .acc-head.open').forEach(h=>{ const b=h.nextElementSibling; b.style.maxHeight=b.scrollHeight+'px'; });
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  renderAll();
+  // global kill-switch hotkey: Ctrl+Shift+Esc (or Cmd+Shift+Esc on mac)
+  document.addEventListener('keydown', (e)=>{
+    if((e.ctrlKey||e.metaKey) && e.shiftKey && e.key==='Escape'){ e.preventDefault(); triggerKill(); }
+    if((e.ctrlKey||e.metaKey) && e.key==='n'){ e.preventDefault(); toast('New Unison Session created','check'); }
+    if((e.ctrlKey||e.metaKey) && e.key==='b'){ e.preventDefault(); Store.set({sidebarCollapsed:!Store.get().sidebarCollapsed}); }
+    if((e.ctrlKey||e.metaKey) && e.key==='j'){ e.preventDefault(); Store.set({inspectorCollapsed:!Store.get().inspectorCollapsed}); }
+  });
+  // close modal on backdrop click
+  $$('.modal-backdrop').forEach(b=>b.addEventListener('click',(e)=>{ if(e.target===b) closeModals(); }));
+  // subscribe store → selective re-render
+  Store.subscribe((state)=>{
+    // only re-render zones that need it; for simplicity re-render the active zones
+    renderSidebar(); bindRoster();
+    renderCenter();
+    renderInspector();
+    $$('#stream .acc-head.open').forEach(h=>{ const b=h.nextElementSibling; b.style.maxHeight=b.scrollHeight+'px'; });
+  });
+});
+</script>
+
+</body>
+</html>
