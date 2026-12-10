@@ -1,5 +1,4 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": ".next-production",
-  "framework": "nextjs"
+  "outputDirectory": ".next-production"
 }
