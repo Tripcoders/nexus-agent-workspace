@@ -1,4 +1,3 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": ".next-production"
+  "buildCommand": "prisma generate && next build"
 }
