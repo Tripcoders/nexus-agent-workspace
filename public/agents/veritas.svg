@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none"><style>@keyframes nexus-agent-blink{0%,91%,100%{opacity:1}93%,95%{opacity:.04}}.agent-eyes{animation:nexus-agent-blink 4s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.agent-eyes{animation:none}}</style>
+  <path fill="#1985F4" d="m38 8 68 9c13 2 21 12 19 25l-9 66c-2 13-12 20-25 18l-65-9c-14-2-21-12-19-26l9-64C18 14 25 6 38 8Z"/>
+  <circle class="agent-eyes" cx="47" cy="57" r="15" fill="#fff"/>
+  <circle class="agent-eyes" cx="82" cy="62" r="15" fill="#fff"/>
+</svg>

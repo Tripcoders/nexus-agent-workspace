@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model WorkspaceSettings {
+  id                 String   @id @default("default")
+  activeProviderId   String
+  activeSessionId    String
+  activeWorkspaceId  String   @default("workspace-personal")
+  selectedAgentId    String
+  mode               String
+  activeView         String
+  inspectorTab       String
+  theme              String
+  sidebarWidth       Int
+  inspectorWidth     Int
+  sidebarCollapsed   Boolean
+  inspectorCollapsed Boolean
+  initialized        Boolean  @default(false)
+  revision           Int      @default(0)
+  updatedAt          DateTime @updatedAt
+}
+
+model ProviderConfig {
+  id        String  @id
+  name      String
+  preset    String
+  baseUrl   String
+  model     String
+  sortOrder Int     @default(0)
+  agents    Agent[]
+  sessions  ChatSession[]
+  actions   AgentAction[]
+}
+
+model Workspace {
+  id                 String           @id
+  name               String
+  description        String           @default("")
+  avatarUrl          String           @default("/agents/nexus-logo.jpg")
+  systemPrompt       String           @default("")
+  defaultProviderId  String           @default("provider-openrouter")
+  defaultMode        String           @default("parallel")
+  createdAt          Float
+  updatedAt          Float
+  sortOrder          Int              @default(0)
+  isDefault          Boolean          @default(false)
+  agents             WorkspaceAgent[]
+  sessions           ChatSession[]
+  actions            AgentAction[]
+
+  @@index([sortOrder])
+  @@index([updatedAt])
+}
+
+model WorkspaceAgent {
+  workspaceId String
+  agentId     String
+  sortOrder   Int       @default(0)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  agent       Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@id([workspaceId, agentId])
+  @@index([agentId])
+}
+
+model Agent {
+  id         String          @id
+  name       String
+  role       String
+  color      String
+  avatar     Int
+  avatarUrl  String?
+  model      String
+  providerId String?
+  provider   ProviderConfig? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  prompt     String
+  active     Boolean
+  muted      Boolean
+  solo       Boolean
+  status     String
+  progress   Int
+  sortOrder  Int             @default(0)
+  messages   ChatMessage[]
+  workspaces WorkspaceAgent[]
+  sessions   SessionAgent[]
+  actions    AgentAction[]
+
+  @@index([providerId])
+  @@index([sortOrder])
+}
+
+model ChatSession {
+  id            String        @id
+  title         String
+  createdAt     Float
+  updatedAt     Float
+  workspaceId   String        @default("workspace-personal")
+  mode          String        @default("parallel")
+  providerId    String?
+  model         String        @default("")
+  systemPrompt  String        @default("")
+  toolsEnabled  Boolean       @default(true)
+  draft         String        @default("")
+  sortOrder     Int           @default(0)
+  workspace     Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  provider      ProviderConfig? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  messages      ChatMessage[]
+  logs          ActivityLog[]
+  agents        SessionAgent[]
+  actions       AgentAction[]
+
+  @@index([updatedAt])
+  @@index([sortOrder])
+  @@index([workspaceId, updatedAt])
+  @@index([providerId])
+}
+
+model SessionAgent {
+  sessionId String
+  agentId   String
+  sortOrder Int         @default(0)
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  agent     Agent       @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, agentId])
+  @@index([agentId])
+}
+
+model ChatMessage {
+  id              String      @id
+  sessionId       String
+  session         ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role            String
+  content         String
+  createdAt       Float
+  agentId         String?
+  agent           Agent?      @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  status          String?
+  attachmentsJson String      @default("[]")
+
+  @@index([sessionId, createdAt])
+  @@index([agentId])
+}
+
+model ActivityLog {
+  id        String       @id
+  sessionId String?
+  session   ChatSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  createdAt Float
+  level     String
+  source    String
+  message   String
+
+  @@index([createdAt])
+  @@index([sessionId, createdAt])
+}
+
+model AgentAction {
+  id            String         @id
+  actionType    String
+  status        String
+  workspaceId   String?
+  workspaceName String         @default("")
+  workspace     Workspace?     @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  sessionId     String?
+  sessionTitle  String         @default("")
+  session       ChatSession?   @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  agentId       String?
+  agentName     String         @default("")
+  agent         Agent?         @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  providerId    String?
+  providerName  String         @default("")
+  provider      ProviderConfig? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+  model         String         @default("")
+  input         String         @default("")
+  systemPrompt  String         @default("")
+  result        String         @default("")
+  error         String         @default("")
+  createdAt     Float
+  updatedAt     Float
+  completedAt   Float?
+
+  @@index([createdAt])
+  @@index([workspaceId, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([agentId, createdAt])
+  @@index([status, createdAt])
+}

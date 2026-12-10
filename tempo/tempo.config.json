@@ -1,0 +1,16 @@
+{
+  "paths": {
+    "canvases": "./designs"
+  },
+  "scripts": {
+    "install": "cd .. && npm install && cd tempo && npm install",
+    "start": "npm run dev"
+  },
+  "apps": [
+    {
+      "start": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .\\scripts\\app-devserver.ps1 -Mode start -Port ${APP_PORT}",
+      "stop": "powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File .\\scripts\\app-devserver.ps1 -Mode stop -Port ${APP_PORT}",
+      "url": "http://localhost:${APP_PORT}"
+    }
+  ]
+}

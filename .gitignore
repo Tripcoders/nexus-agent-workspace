@@ -1,2 +1,15 @@
 skills/
 node_modules/
+.next/
+.next-production/
+out/
+tsconfig.tsbuildinfo
+data/chromium-profile/
+data/nexus-workspace.sqlite*
+generated/prisma/
+!/.agents/
+!/.agents/skills/
+!/.agents/skills/**
+tempo/.tempo/
+tempo/node_modules/
+tempo/dist/

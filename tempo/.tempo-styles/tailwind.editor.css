@@ -1,0 +1,8 @@
+/* @tempo-owned: Tailwind editor context; not a runtime stylesheet */
+@import "tailwindcss";
+@reference "../../app/globals.css";
+@reference "../app/globals.css";
+@source "../../app";
+@source "../../components";
+@source "../../lib";
+@source "../designs";
